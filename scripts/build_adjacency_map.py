@@ -276,6 +276,12 @@ class AdjacencyMapBuilder:
         with open(stats_file, 'w', encoding='utf-8') as f:
             json.dump(stats, f, indent=2, ensure_ascii=False)
         print(f"✓ Saved statistics to {stats_file}")
+
+        # Per-page in-degrees for HybridScorer's hub score. Separate int32 array, not a
+        # JSON list: 4 bytes/page (~28 MB for enwiki) and no multi-million-item list to parse.
+        in_degrees_file = output_dir / "in_degrees.npy"
+        np.save(in_degrees_file, np.asarray(adjacency_matrix.sum(axis=0)).ravel().astype(np.int32))
+        print(f"✓ Saved in-degrees to {in_degrees_file}")
         
         print(f"\n{'='*80}")
         print("Adjacency Map Build Complete!")

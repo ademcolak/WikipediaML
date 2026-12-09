@@ -9,6 +9,7 @@ import numpy as np
 from pathlib import Path
 from typing import List, Tuple, Optional
 import pickle
+import sys
 
 from models.mlp_scorer import create_mlp_scorer
 
@@ -395,6 +396,15 @@ def load_hybrid_scorer(
     import json
     with open(stats_file, 'r') as f:
         graph_stats = json.load(f)
+
+    # Per-page in-degrees (hub score) live next to the stats, see build_adjacency_map.py
+    in_degrees_file = graph_dir / "in_degrees.npy"
+    if in_degrees_file.exists():
+        graph_stats['in_degrees'] = np.load(in_degrees_file)
+    elif 'in_degrees' not in graph_stats:
+        # stderr, ASCII: callers print results on stdout and Windows consoles choke on emoji
+        print(f"WARNING: {in_degrees_file} not found; hub score is disabled. "
+              "Rebuild the graph with build_adjacency_map.py to enable it.", file=sys.stderr)
 
     # Optional fingerprint check (if metadata exists)
     meta_file = embeddings_dir / "embedding_metadata.pkl"

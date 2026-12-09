@@ -142,7 +142,8 @@ except Exception as e:
     log "✅ Adjacency map built and validated"
     # Create checkpoint
     tar -czf "$CHECKPOINT_DIR/checkpoint_adjacency_$(date +%Y%m%d_%H%M%S).tar.gz" \
-        "$DATA_DIR/graph/adjacency_matrix.npz" "$DATA_DIR/graph/page_mappings.pkl"
+        "$DATA_DIR/graph/adjacency_matrix.npz" "$DATA_DIR/graph/page_mappings.pkl" \
+        "$DATA_DIR/graph/in_degrees.npy"
 else
     log "⊘ Adjacency map already exists, skipping build"
     

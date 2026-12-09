@@ -86,7 +86,9 @@ def artifacts(tmp_path, graph, mlp):
     save_npz(tmp_path / "graph" / "adjacency_matrix.npz", graph.adjacency_matrix)
     with open(tmp_path / "graph" / "page_mappings.pkl", "wb") as f:
         pickle.dump(graph.page_mappings, f)
-    stats = {k: v for k, v in graph.graph_stats.items() if k != "in_degrees"}   # gerçek hattaki gibi
+    stats = {k: v for k, v in graph.graph_stats.items() if k != "in_degrees"}   # gerçek hattaki gibi:
+    np.save(tmp_path / "graph" / "in_degrees.npy",                              # dizi ayrı dosyada
+            np.array(graph.graph_stats["in_degrees"], dtype=np.int32))
     (tmp_path / "graph" / "graph_statistics.json").write_text(json.dumps(stats), encoding="utf-8")
     np.save(tmp_path / "emb" / "embeddings.npy", graph.embeddings)
     torch.save({"model_state_dict": mlp.state_dict()}, tmp_path / "ckpt" / "model.pt")
