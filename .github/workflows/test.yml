@@ -1,0 +1,30 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies (CPU torch, no data pipeline packages)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          # Sürüm sınırları requirements.txt'ten gelir; sentence-transformers/faiss kurulmaz
+          pip install -c requirements.txt numpy scipy tqdm
+          pip install -r requirements-dev.txt
+
+      - name: Run tests (synthetic graph only, no network access to Wikipedia)
+        run: python -m pytest -q
