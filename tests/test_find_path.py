@@ -60,7 +60,7 @@ def test_only_missing_files_are_listed(find_path, tmp_path, capsys):
 def test_missing_files_as_subprocess_has_no_traceback(tmp_path):
     """Gerçek komut satırı çağrısı; torch import edilmeden önce düzgün çıkmalı."""
     proc = subprocess.run([sys.executable, str(SCRIPT), "A", "B"] + _dirs(tmp_path),
-                          capture_output=True, cwd=str(tmp_path), timeout=60,
+                          capture_output=True, stdin=subprocess.DEVNULL, cwd=str(tmp_path), timeout=60,
                           encoding="utf-8", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     assert proc.returncode == 2
     assert "eksik" in proc.stdout
