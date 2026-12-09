@@ -1,0 +1,4 @@
+# Geliştirme / test bağımlılıkları
+# Testler için torch, numpy, scipy ve tqdm yeterlidir (sentence-transformers ve
+# faiss gerekmez); bkz. .github/workflows/test.yml
+pytest>=7.4,<10
