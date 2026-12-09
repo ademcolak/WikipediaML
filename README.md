@@ -4,42 +4,102 @@ ML-based system for finding short paths between Wikipedia pages using a neural h
 
 ---
 
-## Turkce
+## Türkçe
 
-### Amac
-Wikipedia sayfalari arasinda kisa bir yol bulmak icin MLP tabanli heuristik + beam search kullanir.
+### Amaç
+Wikipedia sayfaları arasında kısa bir yol bulmak için MLP tabanlı sezgisel + beam search kullanır.
 
-### Kurulum (Lokal)
+> **Durum:** Depoda yalnız kod var. Eğitilmiş model ve işlenmiş veri depoda yok; ikisi de
+> aşağıdaki hatla baştan üretilmelidir. Depoda kayıtlı gerçek bir başarı ölçümü de yok.
+
+### Kurulum (Yerel)
 ```bash
 python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+source venv/bin/activate            # Windows: venv\Scripts\activate
+pip install -r requirements.txt     # torch, sentence-transformers, faiss dahil (büyük indirme)
+```
+Yalnız testleri ve sentetik karşılaştırmayı koşmak için daha hafif kurulum:
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -c requirements.txt numpy scipy tqdm
+pip install -r requirements-dev.txt
 ```
 
-### Temel Pipeline (Lokal)
+### Testler (veri gerekmez)
 ```bash
-# 1) Dump indir
-python3 scripts/download_wikipedia_dumps.py --limit 1000
+python -m pytest
+```
+Testler gerçek Wikipedia verisine, ağa ya da eğitilmiş modele ihtiyaç duymaz: birkaç yüz
+düğümlü, seed'li sentetik bir graf, rastgele embedding'ler ve eğitilmemiş küçük bir MLP
+kullanır (`core/synthetic.py`, `tests/`). GitHub Actions her push'ta aynı testleri koşar
+(`.github/workflows/test.yml`).
 
-# 2) Parse ve graph
+### Sentetik karşılaştırma (veri gerekmez)
+```bash
+python scripts/benchmark_synthetic.py
+python scripts/benchmark_synthetic.py --n-pages 1000 --n-pairs 500 --beam-width 5
+```
+Aynı sabit çift setinde BFS optimum, kosinüs-greedy, beam ve in-link'li beam için başarı
+oranı ve ortalama yol uzunluğu tablosu basar.
+
+> **Uyarı:** Graf yapay, embedding'ler rastgele, MLP eğitilmemiştir. Bu sayılar **gerçek
+> Wikipedia performansını göstermez**; yalnız arama mantığının göreli davranışını gösterir.
+> Küçük grafta hedefin 2 adımlık gelen-bağlantı kümesi grafın büyük kısmını kapsadığı için
+> in-link kazancı gerçekte olacağından büyük görünür.
+
+### Yol bulma komutu
+```bash
+python scripts/find_path.py "Albert Einstein" "Banana"
+python scripts/find_path.py "Albert Einstein" "Banana" --beam-width 50 --inlinks 1
+```
+Yalnız yerelde üretilmiş dosyalarla çalışır (`data/graph/`, `data/embeddings/`,
+`models/checkpoints/mlp_scorer_best.pt`); hiçbir şey indirmez. Dosyalar yoksa hangilerinin
+eksik olduğunu ve nasıl üretileceğini yazıp çıkar (çıkış kodu 2).
+
+`--inlinks 1|2`: hedefe 1 (ya da 2) adım uzaktaki sayfa kümesi grafın devriğinden kesin
+olarak bilinir; beam bu kümeden bir sayfaya komşu olduğu anda yol kesin olarak tamamlanır.
+Varsayılan kapalıdır (devrik graf belleği kabaca ikiye katlar; gerçek veride ölçülmedi).
+
+### Temel Hat (Yerel)
+
+> **DİKKAT — 1. adım çok büyük indirme yapar.** `download_wikipedia_dumps.py` argüman almaz
+> ve **tam İngilizce Wikipedia (enwiki) SQL dökümlerini** indirir: sıkıştırılmış hâli
+> **onlarca GB**, işlenmiş hâli daha da büyük; sonraki adımlar onlarca GB RAM ve saatler
+> ister. Küçük bir alt küme indirme seçeneği (ör. `--limit`) **yoktur**. Yalnız denemek
+> istiyorsanız yukarıdaki sentetik karşılaştırmayı kullanın.
+
+```bash
+# 1) Döküm indir (TAM enwiki, onlarca GB — yukarıdaki uyarıyı okuyun)
+python3 scripts/download_wikipedia_dumps.py
+
+# 2) Ayrıştır ve graf kur
 python3 scripts/parse_wikipedia_dumps.py
 python3 scripts/build_adjacency_map.py
 
-# 3) Embeddings
+# 3) Embedding'ler (sentence-transformers modeli indirir)
 python3 scripts/build_embedding_index.py
 
-# 4) Training data
+# 4) Eğitim verisi
 python3 scripts/generate_training_data.py
 
-# 5) MLP train
+# 5) MLP eğitimi
 python3 scripts/train_mlp_scorer.py --epochs 20
 
-# 6) Validate + benchmark
+# 6) Doğrulama + benchmark
 python3 scripts/validate_mlp_scorer.py
 python3 scripts/benchmark_navigator.py
 ```
 
-### AWS (Tek Script, Sirali Calisir)
+Eğitim verisi örnekleme karışımı (`generate_training_data.py`): başlangıç/hedef çiftleri
+hub (çıkış derecesi en yüksek sayfalar) ve rastgele sayfalardan dört türde çekilir.
+Varsayılan: `--mix-hub-random 0.2 --mix-hub-hub 0.1 --mix-random-hub 0.2 --mix-random-random 0.5`
+(hedef dağılım rastgele çiftler olduğu için rastgele-rastgele payı yükseltildi; gerçek veriyle
+henüz ölçülmedi). Eski hub ağırlıklı karışım için `--legacy-mix`.
+
+Eğitimde train/doğrulama ayrımı (başlangıç, hedef) çifti düzeyinde yapılır
+(`train_mlp_scorer.py --train-ratio 0.8 --seed 42`); aynı çiftin adayları iki tarafa dağılmaz.
+
+### AWS (Tek Betik, Sıralı Çalışır)
 ```bash
 curl -O https://raw.githubusercontent.com/ademcolak/WikipediaML/main/aws/ec2_setup.sh
 chmod +x ec2_setup.sh && ./ec2_setup.sh
@@ -48,7 +108,7 @@ cd ~/WikipediaML
 nohup ./aws/run_training_pipeline.sh > logs/training.log 2>&1 &
 ```
 
-Gerekirse pipeline parametreleri (ENV):
+Gerekirse hat parametreleri (ENV):
 ```bash
 TRAINING_NUM_SAMPLES=100000 \
 TRAINING_CANDIDATES=10 \
@@ -56,23 +116,32 @@ MLP_EPOCHS=30 \
 nohup ./aws/run_training_pipeline.sh > logs/training.log 2>&1 &
 ```
 
-### Tani / Diagnostik
+### Tanı
 ```bash
 python3 scripts/validate_artifacts.py --check-paths
 python3 scripts/check_graph_connectivity.py
 ```
 
-### Benchmark
+### Benchmark (gerçek veri gerekir)
 ```bash
 python3 scripts/benchmark_navigator.py --n-pairs 50 --beam-width 50 --max-depth 10
 ```
 
-### Proje Yapisi (Sade)
+### Proje Yapısı
 ```
-core/    models/    scripts/    aws/    data/    README.md
+core/       arama ve skorlama (beam_search, advanced_navigator, hybrid_scorer, synthetic)
+models/     MLP skorlayıcı
+scripts/    veri hattı, eğitim, benchmark, find_path
+tests/      pytest (sentetik graf)
+aws/        EC2 kurulum ve hat betikleri
+data/       üretilen büyük dosyalar (git ile takip edilmez)
 ```
 
-Not: `data/` buyuk dosyalari icerir ve git ile takip edilmez.
+Kullanılmayan / deneysel modüller (hiçbir yerden çağrılmıyor, testleri yok; silinmedi):
+- `core/fast_hybrid_scorer.py` — iki aşamalı skorlama denemesi (önce kosinüsle eleme, sonra
+  yalnız en iyi adaylarda MLP). Arama hattı bunu değil `core/hybrid_scorer.py`'yi kullanır.
+- `core/wikipedia_fallback.py` — canlı Wikipedia API'sine istek atan yedek gezgin. Arama
+  hattına bağlı değil; çalıştırılırsa ağ isteği yapar.
 
 ---
 
@@ -81,24 +150,74 @@ Not: `data/` buyuk dosyalari icerir ve git ile takip edilmez.
 ### Goal
 Find short paths between Wikipedia pages using an MLP-based heuristic and beam search.
 
+> **Status:** The repository contains code only. No trained model, processed data or recorded
+> benchmark result ships with it; everything has to be produced with the pipeline below.
+
 ### Local Setup
 ```bash
 python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+source venv/bin/activate            # Windows: venv\Scripts\activate
+pip install -r requirements.txt     # includes torch, sentence-transformers, faiss (large)
+```
+Lighter setup for tests and the synthetic benchmark only:
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -c requirements.txt numpy scipy tqdm
+pip install -r requirements-dev.txt
 ```
 
-### Local Pipeline
+### Tests (no data needed)
 ```bash
-python3 scripts/download_wikipedia_dumps.py --limit 1000
+python -m pytest
+```
+Tests use a small seeded synthetic graph, random embeddings and an untrained MLP
+(`core/synthetic.py`, `tests/`). They never touch Wikipedia, the network or real artifacts.
+GitHub Actions runs them on every push.
+
+### Synthetic benchmark (no data needed)
+```bash
+python scripts/benchmark_synthetic.py
+```
+Compares BFS optimum, cosine-greedy, beam search and beam search with target in-links on a
+fixed pair set.
+
+> **Warning:** synthetic graph, random embeddings, untrained MLP. These numbers **do not
+> reflect real Wikipedia performance**; they only show the relative behaviour of the search
+> logic. In-link gains are exaggerated on such a small graph.
+
+### Path command
+```bash
+python scripts/find_path.py "Albert Einstein" "Banana"
+python scripts/find_path.py "Albert Einstein" "Banana" --beam-width 50 --inlinks 1
+```
+Works only with locally generated files and downloads nothing. If files are missing it lists
+them with the command that produces each one and exits with code 2. `--inlinks 1|2` finishes
+paths exactly through the target's incoming links (off by default; not yet measured on real
+data, roughly doubles graph memory).
+
+### Local Pipeline
+
+> **WARNING — step 1 is a very large download.** `download_wikipedia_dumps.py` takes no
+> arguments and downloads the **full English Wikipedia (enwiki) SQL dumps**: **tens of GB**
+> compressed, more once processed; later steps need tens of GB of RAM and hours. There is
+> **no** option (such as `--limit`) to fetch a small subset.
+
+```bash
+python3 scripts/download_wikipedia_dumps.py   # FULL enwiki dumps, tens of GB
 python3 scripts/parse_wikipedia_dumps.py
 python3 scripts/build_adjacency_map.py
-python3 scripts/build_embedding_index.py
+python3 scripts/build_embedding_index.py      # downloads a sentence-transformers model
 python3 scripts/generate_training_data.py
 python3 scripts/train_mlp_scorer.py --epochs 20
 python3 scripts/validate_mlp_scorer.py
 python3 scripts/benchmark_navigator.py
 ```
+
+`generate_training_data.py` draws start/target pairs from hub and random pages; the mix is
+configurable (`--mix-hub-random`, `--mix-hub-hub`, `--mix-random-hub`, `--mix-random-random`,
+default 0.2/0.1/0.2/0.5; `--legacy-mix` restores the old 0.4/0.3/0.2/0.1).
+`train_mlp_scorer.py` splits train/validation at the (start, target) pair level
+(`--train-ratio`, `--seed`).
 
 ### AWS (Single Script, Sequential)
 ```bash
@@ -123,14 +242,18 @@ python3 scripts/validate_artifacts.py --check-paths
 python3 scripts/check_graph_connectivity.py
 ```
 
-### Benchmark
+### Benchmark (needs real data)
 ```bash
 python3 scripts/benchmark_navigator.py --n-pairs 50 --beam-width 50 --max-depth 10
 ```
 
-### Project Structure (Minimal)
+### Project Structure
 ```
-core/    models/    scripts/    aws/    data/    README.md
+core/    models/    scripts/    tests/    aws/    data/    README.md
 ```
+
+Unused / experimental modules (not imported anywhere, untested, kept on purpose):
+`core/fast_hybrid_scorer.py`, `core/wikipedia_fallback.py` (the latter makes live Wikipedia
+API requests if run).
 
 Note: `data/` contains large artifacts and is not tracked in git.
