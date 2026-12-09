@@ -27,8 +27,18 @@ SHARED_MATRIX_BWD = None
 
 def bidirectional_bfs(start_idx: int, target_idx: int, max_depth: int = 20) -> int:
     """
-    Bidirectional BFS to find shortest path distance.
+    Bidirectional BFS to find the exact shortest path distance.
     Uses shared global matrices to avoid serialization overhead.
+
+    The search is level-synchronous: one whole frontier (the smaller side) is
+    expanded at a time, and the best meeting point of that level is returned only
+    after the level is complete. The earlier node-by-node version returned at the
+    first meeting it saw, which could over-estimate the distance by one or more
+    (wrong training labels).
+
+    Returns:
+        Shortest distance in links, or -1 if there is no path of length
+        <= max_depth.
     """
     if start_idx == target_idx:
         return 0
@@ -38,69 +48,56 @@ def bidirectional_bfs(start_idx: int, target_idx: int, max_depth: int = 20) -> i
         # Fallback for testing/debugging if globals aren't set
         raise RuntimeError("Shared matrices not initialized in worker process")
     
-    # Forward BFS state
-    q_fwd = deque([(start_idx, 0)])
+    fwd_indptr, fwd_indices = SHARED_MATRIX_FWD.indptr, SHARED_MATRIX_FWD.indices
+    bwd_indptr, bwd_indices = SHARED_MATRIX_BWD.indptr, SHARED_MATRIX_BWD.indices
+    
     visited_fwd = {start_idx: 0}
-    
-    # Backward BFS state
-    q_bwd = deque([(target_idx, 0)])
     visited_bwd = {target_idx: 0}
+    frontier_fwd = [start_idx]
+    frontier_bwd = [target_idx]
+    depth_fwd = 0
+    depth_bwd = 0
     
-    # Balance search
-    while q_fwd and q_bwd:
-        # Expand the smaller queue to keep search balanced
-        if len(q_fwd) <= len(q_bwd):
-            curr, depth = q_fwd.popleft()
-            
-            # Pruning
-            if depth > max_depth:
-                continue
-                
-            # Check intersection
-            if curr in visited_bwd:
-                total_dist = depth + visited_bwd[curr]
-                if total_dist <= max_depth:
-                    return total_dist
-            
-            if depth + 1 >= max_depth:
-                continue
-
-            neighbors = SHARED_MATRIX_FWD[curr].indices
-            for neighbor in neighbors:
-                if neighbor not in visited_fwd:
-                    visited_fwd[neighbor] = depth + 1
-                    q_fwd.append((neighbor, depth + 1))
-                    
-                    # Early check for intersection
-                    if neighbor in visited_bwd:
-                        total_dist = (depth + 1) + visited_bwd[neighbor]
-                        if total_dist <= max_depth:
-                            return total_dist
-
+    while frontier_fwd and frontier_bwd:
+        # Everything up to depth_fwd + depth_bwd is ruled out already
+        if depth_fwd + depth_bwd >= max_depth:
+            return -1
+        
+        # Expand the smaller frontier to keep the search balanced
+        if len(frontier_fwd) <= len(frontier_bwd):
+            frontier, visited, other = frontier_fwd, visited_fwd, visited_bwd
+            indptr, indices = fwd_indptr, fwd_indices
+            depth_fwd += 1
+            new_depth = depth_fwd
+            forward = True
         else:
-            curr, depth = q_bwd.popleft()
-            
-            if depth > max_depth:
-                continue
-
-            if curr in visited_fwd:
-                total_dist = depth + visited_fwd[curr]
-                if total_dist <= max_depth:
-                    return total_dist
-            
-            if depth + 1 >= max_depth:
-                continue
-
-            neighbors = SHARED_MATRIX_BWD[curr].indices
-            for neighbor in neighbors:
-                if neighbor not in visited_bwd:
-                    visited_bwd[neighbor] = depth + 1
-                    q_bwd.append((neighbor, depth + 1))
-                    
-                    if neighbor in visited_fwd:
-                        total_dist = (depth + 1) + visited_fwd[neighbor]
-                        if total_dist <= max_depth:
-                            return total_dist
+            frontier, visited, other = frontier_bwd, visited_bwd, visited_fwd
+            indptr, indices = bwd_indptr, bwd_indices
+            depth_bwd += 1
+            new_depth = depth_bwd
+            forward = False
+        
+        best = -1
+        next_frontier = []
+        for curr in frontier:
+            for neighbor in indices[indptr[curr]:indptr[curr + 1]]:
+                neighbor = int(neighbor)
+                if neighbor in visited:
+                    continue
+                visited[neighbor] = new_depth
+                next_frontier.append(neighbor)
+                if neighbor in other:
+                    total_dist = new_depth + other[neighbor]
+                    if best == -1 or total_dist < best:
+                        best = total_dist
+        
+        if best != -1:
+            return best if best <= max_depth else -1
+        
+        if forward:
+            frontier_fwd = next_frontier
+        else:
+            frontier_bwd = next_frontier
                         
     return -1
 
