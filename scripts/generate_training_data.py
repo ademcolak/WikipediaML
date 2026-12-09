@@ -101,6 +101,79 @@ def bidirectional_bfs(start_idx: int, target_idx: int, max_depth: int = 20) -> i
                         
     return -1
 
+# ---------------------------------------------------------------------------
+# Pair sampling mix
+# ---------------------------------------------------------------------------
+# Each (start, target) pair is drawn from one of four categories. "hub" means a
+# page among the top-k by out-degree, "random" a uniformly random page.
+#
+# Why the default changed: the goal of the project is finding paths between
+# RANDOM page pairs, but the previous hard-coded mix (LEGACY_PAIR_MIX) drew only
+# 10% of the pairs as random->random and 90% with a hub on at least one side.
+# The model was therefore trained mostly on a distribution it is not evaluated
+# on. The new default makes random->random half of the data and keeps a hub
+# share so that (a) BFS still succeeds often enough to generate data at a
+# reasonable rate and (b) the model keeps seeing hub pages, which real paths
+# pass through. This is a reasoned default, NOT a measured optimum: it has not
+# been benchmarked on real data yet. Use --mix-* to change it, or
+# --legacy-mix to reproduce the old behaviour for comparison.
+PAIR_KINDS = ('hub_random', 'hub_hub', 'random_hub', 'random_random')
+
+DEFAULT_PAIR_MIX = {
+    'hub_random': 0.20,
+    'hub_hub': 0.10,
+    'random_hub': 0.20,
+    'random_random': 0.50,
+}
+
+LEGACY_PAIR_MIX = {
+    'hub_random': 0.40,
+    'hub_hub': 0.30,
+    'random_hub': 0.20,
+    'random_random': 0.10,
+}
+
+
+def normalize_pair_mix(mix: Dict[str, float] = None) -> Dict[str, float]:
+    """Validate a pair mix and scale it so the four shares sum to 1."""
+    if mix is None:
+        mix = DEFAULT_PAIR_MIX
+    unknown = set(mix) - set(PAIR_KINDS)
+    if unknown:
+        raise ValueError(f"Unknown pair kinds: {sorted(unknown)}")
+    weights = {kind: float(mix.get(kind, 0.0)) for kind in PAIR_KINDS}
+    if any(w < 0 for w in weights.values()):
+        raise ValueError("Pair mix weights must be non-negative")
+    total = sum(weights.values())
+    if total <= 0:
+        raise ValueError("Pair mix weights must not all be zero")
+    return {kind: w / total for kind, w in weights.items()}
+
+
+def sample_pair(hub_pages, n_pages: int, mix: Dict[str, float], rng=np.random) -> Tuple[int, int, str]:
+    """
+    Draw one (start_idx, target_idx, kind) according to a normalized pair mix.
+
+    Args:
+        hub_pages: Indices of hub pages
+        n_pages: Total number of pages
+        mix: Output of normalize_pair_mix
+        rng: np.random module or a np.random.RandomState (for seeded tests)
+    """
+    r = rng.random()
+    cumulative = 0.0
+    kind = PAIR_KINDS[-1]
+    for candidate_kind in PAIR_KINDS:
+        cumulative += mix[candidate_kind]
+        if r < cumulative:
+            kind = candidate_kind
+            break
+    start_kind, target_kind = kind.split('_')
+    s = rng.choice(hub_pages) if start_kind == 'hub' else rng.randint(0, n_pages)
+    t = rng.choice(hub_pages) if target_kind == 'hub' else rng.randint(0, n_pages)
+    return int(s), int(t), kind
+
+
 def bfs_worker(args):
     """Worker function for multiprocessing."""
     try:
@@ -231,11 +304,20 @@ class TrainingDataGenerator:
         min_distance: int = 1,
         max_distance: int = 15,
         output_file: Path = None,
-        existing_count: int = 0
+        existing_count: int = 0,
+        pair_mix: Dict[str, float] = None,
+        hub_top_k: int = 50000
     ) -> List[Dict]:
         """
         Generate training samples using multiprocessing and bidirectional BFS.
+        
+        Args:
+            pair_mix: Shares of hub/random pair kinds (see DEFAULT_PAIR_MIX);
+                None uses the default
+            hub_top_k: How many top out-degree pages count as hubs
         """
+        pair_mix = normalize_pair_mix(pair_mix)
+        print("Pair mix: " + ", ".join(f"{k}={v:.2f}" for k, v in pair_mix.items()))
         print(f"\n{'='*80}")
         print(f"Generating {n_samples:,} training samples using MULTIPROCESSING...")
         print(f"{'='*80}")
@@ -247,7 +329,7 @@ class TrainingDataGenerator:
         
         # Get hub pages for sampling
         print("Identifying hub pages...")
-        hub_pages = self.get_high_degree_pages(top_k=50000)
+        hub_pages = self.get_high_degree_pages(top_k=hub_top_k)
         print(f"✓ Using {len(hub_pages):,} hub pages for sampling")
             
         # Multiprocessing setup
@@ -266,25 +348,15 @@ class TrainingDataGenerator:
                     # 1. Generate batch of candidate pairs
                     tasks = []
                     
+                    task_kinds = []
                     while len(tasks) < batch_size:
-                        rand = np.random.random()
-                        if rand < 0.4:
-                            s = np.random.choice(hub_pages)
-                            t = np.random.randint(0, n_pages)
-                        elif rand < 0.7:
-                            s = np.random.choice(hub_pages)
-                            t = np.random.choice(hub_pages)
-                        elif rand < 0.9:
-                            s = np.random.randint(0, n_pages)
-                            t = np.random.choice(hub_pages)
-                        else:
-                            s = np.random.randint(0, n_pages)
-                            t = np.random.randint(0, n_pages)
+                        s, t, kind = sample_pair(hub_pages, n_pages, pair_mix)
                             
                         if s == t:
                             continue
                             
                         tasks.append((s, t, max_depth))
+                        task_kinds.append(kind)
                     
                     # 2. Run BFS in parallel
                     results = list(executor.map(bfs_worker, tasks))
@@ -309,7 +381,8 @@ class TrainingDataGenerator:
                                 'target_page_id': int(target_page_id),
                                 'start_title': self.pages[start_page_id],
                                 'target_title': self.pages[target_page_id],
-                                'distance': int(distance)
+                                'distance': int(distance),
+                                'pair_kind': task_kinds[i]
                             }
                             samples.append(sample)
                             new_samples_count += 1
@@ -460,7 +533,39 @@ def main():
                         help="Minimum accepted distance")
     parser.add_argument("--max-distance", type=int, default=15,
                         help="Maximum accepted distance")
+    parser.add_argument("--mix-hub-random", type=float, default=DEFAULT_PAIR_MIX['hub_random'],
+                        help="Share of pairs: hub start, random target")
+    parser.add_argument("--mix-hub-hub", type=float, default=DEFAULT_PAIR_MIX['hub_hub'],
+                        help="Share of pairs: hub start, hub target")
+    parser.add_argument("--mix-random-hub", type=float, default=DEFAULT_PAIR_MIX['random_hub'],
+                        help="Share of pairs: random start, hub target")
+    parser.add_argument("--mix-random-random", type=float, default=DEFAULT_PAIR_MIX['random_random'],
+                        help="Share of pairs: random start, random target (the project's goal distribution)")
+    parser.add_argument("--legacy-mix", action="store_true",
+                        help="Use the old hub-heavy mix (0.4/0.3/0.2/0.1), ignoring --mix-*")
+    parser.add_argument("--hub-top-k", type=int, default=50000,
+                        help="Number of top out-degree pages treated as hubs")
+    parser.add_argument("--seed", type=int, default=None,
+                        help="Seed for pair sampling (default: not seeded)")
     args = parser.parse_args()
+
+    if args.legacy_mix:
+        pair_mix = dict(LEGACY_PAIR_MIX)
+    else:
+        pair_mix = {
+            'hub_random': args.mix_hub_random,
+            'hub_hub': args.mix_hub_hub,
+            'random_hub': args.mix_random_hub,
+            'random_random': args.mix_random_random,
+        }
+    try:
+        pair_mix = normalize_pair_mix(pair_mix)
+    except ValueError as e:
+        print(f"✗ Error: {e}")
+        return 1
+
+    if args.seed is not None:
+        np.random.seed(args.seed)
 
     print("="*80)
     print("Training Data Generator - Starting...")
@@ -543,7 +648,9 @@ def main():
                 min_distance=args.min_distance,
                 max_distance=args.max_distance,
                 output_file=samples_file,  # For incremental checkpointing
-                existing_count=len(existing_samples)  # For progress tracking
+                existing_count=len(existing_samples),  # For progress tracking
+                pair_mix=pair_mix,
+                hub_top_k=args.hub_top_k
             )
             
             # Load all samples (including incremental checkpoints)
