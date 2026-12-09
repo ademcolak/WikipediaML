@@ -28,7 +28,7 @@ EXIT_UNKNOWN_PAGE = 3
 
 PIPELINE_HELP = """Üretim sırası (depo kökünden):
   1) python scripts/download_wikipedia_dumps.py   # DİKKAT: tam enwiki dökümü, onlarca GB indirir
-  2) python scripts/parse_wikipedia_dumps.py
+  2) python scripts/parse_wikipedia_dumps.py      # küçük deneme: 1 ve 2'ye --wiki simplewiki
   3) python scripts/build_adjacency_map.py        # data/graph/
   4) python scripts/build_embedding_index.py      # data/embeddings/
   5) python scripts/generate_training_data.py     # data/training/

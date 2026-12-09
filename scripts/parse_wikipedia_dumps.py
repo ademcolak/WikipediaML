@@ -5,6 +5,7 @@ Parses Wikipedia SQL dumps and extracts clean page and link data.
 Filters out non-article pages (Talk, Category, etc.) and redlinks.
 """
 
+import argparse
 import gzip
 import re
 import json
@@ -12,6 +13,10 @@ from pathlib import Path
 from typing import Dict, Set, Tuple
 from tqdm import tqdm
 import sys
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from scripts.download_wikipedia_dumps import DEFAULT_WIKI, dump_filenames
 
 # Wikipedia namespace IDs
 # 0 = Main/Article namespace (what we want)
@@ -330,8 +335,19 @@ class WikipediaParser:
         if stats['total_links'] < 1000:
             raise ValueError(f"Too few links parsed ({stats['total_links']:,}). Parse likely failed!")
 
-def main():
+def main(argv=None):
     """Main parsing function."""
+    arg_parser = argparse.ArgumentParser(description="Parse Wikipedia SQL dumps")
+    arg_parser.add_argument("--wiki", default=DEFAULT_WIKI,
+                            help="Wiki database name; must match the one given to "
+                                 "download_wikipedia_dumps.py")
+    args = arg_parser.parse_args(argv)
+    try:
+        names = dump_filenames(args.wiki)
+    except ValueError as e:
+        print(f"✗ Error: {e}")
+        return 1
+
     data_dir = Path("data/wikipedia_dumps")
     output_dir = Path("data/cleaned")
     
@@ -344,12 +360,12 @@ def main():
         return 0
     
     # Check if dump files exist
-    page_dump = data_dir / "enwiki-latest-page.sql.gz"
-    links_dump = data_dir / "enwiki-latest-pagelinks.sql.gz"
+    page_dump = data_dir / names["page"]
+    links_dump = data_dir / names["pagelinks"]
     
     if not page_dump.exists():
         print(f"✗ Error: {page_dump} not found!")
-        print("Please run download_wikipedia_dumps.py first.")
+        print(f"Please run download_wikipedia_dumps.py --wiki {args.wiki} first.")
         return 1
     
     if not links_dump.exists():

@@ -15,6 +15,7 @@ DATA_DIR="$PROJECT_DIR/data"
 CHECKPOINT_DIR="$DATA_DIR/checkpoints"
 
 # Pipeline parameters (override via env)
+WIKI="${WIKI:-enwiki}"  # e.g. simplewiki for a small end-to-end run
 TRAINING_NUM_SAMPLES="${TRAINING_NUM_SAMPLES:-50000}"
 TRAINING_CANDIDATES="${TRAINING_CANDIDATES:-10}"
 TRAINING_MAX_DEPTH="${TRAINING_MAX_DEPTH:-20}"
@@ -53,6 +54,7 @@ log "WikipediaML Training Pipeline"
 log "=================================="
 log "Instance: $(hostname)"
 log "Start time: $(date)"
+log "Wiki: $WIKI"
 log "Training samples: $TRAINING_NUM_SAMPLES"
 log "Candidates/sample: $TRAINING_CANDIDATES"
 log "MLP epochs: $MLP_EPOCHS"
@@ -60,9 +62,9 @@ log "=================================="
 
 # Step 1: Download Wikipedia dumps
 log "📥 Step 1/7: Downloading Wikipedia dumps..."
-if [ ! -f "$DATA_DIR/wikipedia_dumps/enwiki-latest-page.sql.gz" ] || \
-   [ ! -f "$DATA_DIR/wikipedia_dumps/enwiki-latest-pagelinks.sql.gz" ]; then
-    python3 scripts/download_wikipedia_dumps.py || error_handler "Download"
+if [ ! -f "$DATA_DIR/wikipedia_dumps/$WIKI-latest-page.sql.gz" ] || \
+   [ ! -f "$DATA_DIR/wikipedia_dumps/$WIKI-latest-pagelinks.sql.gz" ]; then
+    python3 scripts/download_wikipedia_dumps.py --wiki "$WIKI" || error_handler "Download"
     log "✅ Wikipedia dumps downloaded"
 else
     log "⊘ Wikipedia dumps already exist, skipping download"
@@ -71,7 +73,7 @@ fi
 # Step 2: Parse Wikipedia dumps
 log "🔍 Step 2/7: Parsing Wikipedia dumps..."
 if [ ! -f "$DATA_DIR/cleaned/pages.json" ] || [ ! -f "$DATA_DIR/cleaned/links.json" ]; then
-    python3 scripts/parse_wikipedia_dumps.py || error_handler "Parse"
+    python3 scripts/parse_wikipedia_dumps.py --wiki "$WIKI" || error_handler "Parse"
     
     # Validate parse results
     if [ ! -f "$DATA_DIR/cleaned/pages.json" ] || [ ! -f "$DATA_DIR/cleaned/links.json" ]; then

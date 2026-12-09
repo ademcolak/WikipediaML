@@ -62,11 +62,13 @@ Varsayılan kapalıdır (devrik graf belleği kabaca ikiye katlar; gerçek verid
 
 ### Temel Hat (Yerel)
 
-> **DİKKAT — 1. adım çok büyük indirme yapar.** `download_wikipedia_dumps.py` argüman almaz
-> ve **tam İngilizce Wikipedia (enwiki) SQL dökümlerini** indirir: sıkıştırılmış hâli
+> **DİKKAT — 1. adım çok büyük indirme yapar.** `download_wikipedia_dumps.py` varsayılan
+> olarak **tam İngilizce Wikipedia (enwiki) SQL dökümlerini** indirir: sıkıştırılmış hâli
 > **onlarca GB**, işlenmiş hâli daha da büyük; sonraki adımlar onlarca GB RAM ve saatler
-> ister. Küçük bir alt küme indirme seçeneği (ör. `--limit`) **yoktur**. Yalnız denemek
-> istiyorsanız yukarıdaki sentetik karşılaştırmayı kullanın.
+> ister. Hattı küçük veriyle denemek için indirme ve ayrıştırma adımlarına aynı
+> `--wiki simplewiki` seçeneğini verin (AWS betiğinde `WIKI=simplewiki`). `data/` altındaki
+> çıktılar wiki'ye göre ayrılmaz ve var olan çıktı atlanır: wiki değiştirirken temiz bir
+> `data/` ile başlayın. Veri olmadan denemek için yukarıdaki sentetik karşılaştırmayı kullanın.
 
 ```bash
 # 1) Döküm indir (TAM enwiki, onlarca GB — yukarıdaki uyarıyı okuyun)
@@ -197,10 +199,12 @@ data, roughly doubles graph memory).
 
 ### Local Pipeline
 
-> **WARNING — step 1 is a very large download.** `download_wikipedia_dumps.py` takes no
-> arguments and downloads the **full English Wikipedia (enwiki) SQL dumps**: **tens of GB**
-> compressed, more once processed; later steps need tens of GB of RAM and hours. There is
-> **no** option (such as `--limit`) to fetch a small subset.
+> **WARNING — step 1 is a very large download.** By default `download_wikipedia_dumps.py`
+> downloads the **full English Wikipedia (enwiki) SQL dumps**: **tens of GB** compressed,
+> more once processed; later steps need tens of GB of RAM and hours. To try the pipeline on
+> small data pass the same `--wiki simplewiki` to the download and parse steps
+> (`WIKI=simplewiki` for the AWS script). Outputs under `data/` are not per-wiki and existing
+> outputs are skipped, so start from a clean `data/` when switching wikis.
 
 ```bash
 python3 scripts/download_wikipedia_dumps.py   # FULL enwiki dumps, tens of GB

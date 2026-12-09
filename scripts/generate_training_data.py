@@ -202,8 +202,12 @@ class TrainingDataGenerator:
         self.page_id_to_index: Dict[int, int] = {}
         self.index_to_page_id: Dict[int, int] = {}
         
-    def load_data(self) -> None:
-        """Load graph and embedding data."""
+    def load_data(self, min_edges: int = 1000) -> None:
+        """Load graph and embedding data.
+
+        min_edges: real Wikipedia graphs have millions of edges, so fewer than this
+        means the parse silently failed. Lower it only for deliberately tiny graphs.
+        """
         print(f"\n{'='*80}")
         print("Loading graph and embedding data...")
         print(f"{'='*80}")
@@ -223,8 +227,11 @@ class TrainingDataGenerator:
         if n_edges == 0:
             raise ValueError("Adjacency matrix has 0 edges! Cannot generate training data.")
         
-        if n_edges < 1000:
-            raise ValueError(f"Too few edges ({n_edges:,}) in graph. Parse likely failed!")
+        if n_edges < min_edges:
+            raise ValueError(
+                f"Too few edges ({n_edges:,} < {min_edges:,}) in graph. Parse likely failed! "
+                f"For a deliberately tiny graph pass --min-edges."
+            )
         
         # Compute reversed graph for bidirectional BFS
         print("🔄 Computing reversed graph for bidirectional BFS...")
@@ -545,6 +552,9 @@ def main():
                         help="Use the old hub-heavy mix (0.4/0.3/0.2/0.1), ignoring --mix-*")
     parser.add_argument("--hub-top-k", type=int, default=50000,
                         help="Number of top out-degree pages treated as hubs")
+    parser.add_argument("--min-edges", type=int, default=1000,
+                        help="Reject graphs with fewer edges (guards against a failed parse); "
+                             "lower only for deliberately tiny graphs")
     parser.add_argument("--seed", type=int, default=None,
                         help="Seed for pair sampling (default: not seeded)")
     args = parser.parse_args()
@@ -595,7 +605,7 @@ def main():
         print("\n📦 Loading graph and embeddings...")
         sys.stdout.flush()
         generator = TrainingDataGenerator(graph_dir, embeddings_dir)
-        generator.load_data()
+        generator.load_data(min_edges=args.min_edges)
         print("✓ Data loaded successfully")
         sys.stdout.flush()
         
