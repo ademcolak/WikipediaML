@@ -255,19 +255,13 @@ class AdvancedNavigator:
                 
                 continue
             
-            # Score available neighbors
-            scored_neighbors = []
-            for neighbor_idx in available_neighbors:
-                score = self.hybrid_scorer.score_candidate(
-                    start_idx=state.current_idx,
-                    target_idx=target_idx,
-                    candidate_idx=neighbor_idx,
-                    current_depth=state.depth
-                )
-                scored_neighbors.append((neighbor_idx, score))
-            
-            # Sort by score (lower is better)
-            scored_neighbors.sort(key=lambda x: x[1])
+            # Score available neighbors in one batch (sorted, lower is better)
+            scored_neighbors = self.hybrid_scorer.score_candidates_batch(
+                state.current_idx,
+                target_idx,
+                available_neighbors,
+                state.depth
+            )
             
             # Choose best neighbor
             best_neighbor_idx, best_score = scored_neighbors[0]
@@ -367,8 +361,9 @@ class AdvancedNavigator:
                 continue
             
             # Score and choose best
-            scored = [(n, self.hybrid_scorer.score_candidate(state.current_idx, target_idx, n, state.depth)) for n in available]
-            scored.sort(key=lambda x: x[1])
+            scored = self.hybrid_scorer.score_candidates_batch(
+                state.current_idx, target_idx, available, state.depth
+            )
             best_idx, _ = scored[0]
             
             state.current_idx = best_idx
