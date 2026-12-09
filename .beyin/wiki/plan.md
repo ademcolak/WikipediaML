@@ -44,7 +44,7 @@ Hedef (commit mesajından): rastgele sayfa çiftlerinde yol bulma oranını %100
 - Aşama 4: kapandı (KG çalışması ve AWS verisi yok; kararlar.md).
 - Aşama 5: `scripts/find_path.py` var; `python -m wikipediaml` paketi ve web arayüzü yok.
 - Aşama 1: başlanmadı (veri gerekir). Sentetik karşılaştırma: `scripts/benchmark_synthetic.py`.
-- Plan dışı bulgular: wiki/tuzaklar.md (BFS etiket hatası düzeltildi; hub bileşeni ölü).
+- Plan dışı bulgular: wiki/tuzaklar.md (BFS etiket hatası düzeltildi; hub bileşeni in_degrees.npy ile düzeltildi, etkisi ölçülmedi).
 
 ## Plan
 

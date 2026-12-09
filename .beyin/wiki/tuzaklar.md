@@ -7,12 +7,22 @@ olduğundan büyük verebiliyordu (sentetik grafta 4 yerine 5 örneği). Eğitim
 seviye genişletir, seviyenin en iyi kesişimini döndürür. `max_depth` anlamı da netleşti: mesafe
 `max_depth`'ten büyükse -1.
 
-## Hub bileşeni gerçek hatta ölü (düzeltilmedi)
-`HybridScorer` hub skorunu `graph_stats['in_degrees']` üzerinden hesaplar, ama
-`build_adjacency_map.py` bu anahtarı `graph_statistics.json` içine yazmıyor. Gerçek veride
-`hub_scores` hep `None`; gamma terimi sabit bir ek olur (MLP tahmini > 5 ise 2 katı). Sentetik
-fixture `in_degrees` içerir, yani testler hub bileşenini sınar ama gerçek hat kullanmaz.
-Düzeltme (in-degree'yi komşuluk matrisinden hesaplamak) skorları değiştirir; ölçümle birlikte yapılmalı.
+## Hub bileşeni: in_degrees.npy
+Eskiden `HybridScorer` hub skorunu `graph_stats['in_degrees']` üzerinden bekliyor ama hat bu anahtarı
+hiç yazmıyordu; gerçek veride `hub_scores` hep `None`, gamma terimi sabit ekti. Artık
+`build_adjacency_map.py` `data/graph/in_degrees.npy` yazar, `load_hybrid_scorer` okur. Dosyası
+olmayan eski grafta hub kapalı kalır (stderr uyarısı); build adımı matris varsa atlandığı için eski
+graf kendiliğinden güncellenmez. Düzeltme gerçek veride skorları değiştirir, etkisi ölçülmedi.
+Ders: fixture üreticinin yazmadığı alanı içeriyordu; gidiş-dönüş testi gerçek üreticiyi kullanmalı
+(`tests/test_hub_roundtrip.py`).
+
+## Pagelinks şeması (DOĞRULANMADI, veri indirmeden önce bak)
+`parse_wikipedia_dumps.py` pagelinks satırını `(kaynak id, hedef ad alanı, hedef başlık ya da sayfa id)`
+sayar. Wikimedia 2024'te `pl_namespace`/`pl_title` sütunlarını kaldırdı; güncel dökümde satır büyük
+olasılıkla `(pl_from, pl_from_namespace, pl_target_id)` ve `pl_target_id` sayfa kimliği değil,
+`linktarget` tablosundaki `lt_id`. Öyleyse "direct page ID" dalı hata vermeden YANLIŞ graf kurar.
+Kontrol: pagelinks dökümünün başındaki `CREATE TABLE` sütunları. Düzeltme üçüncü bir döküm
+(`<wiki>-latest-linktarget.sql.gz`) ve ayrıştırıcıda lt_id -> (ad alanı, başlık) -> sayfa id eşlemesi ister.
 
 ## Beam içinde yinelenen sayfa
 Aynı sayfa farklı beam düğümlerinin komşusuysa beam'e birden çok kez girebilir (`visited` yalnız
@@ -20,8 +30,11 @@ beam seçildikten sonra güncellenir). Eski davranış bilerek korundu; tekille�
 kullanır ama sonuçları değiştirir.
 
 ## Küçük grafla hat
-`TrainingDataGenerator.load_data` 1000'den az kenarlı grafı reddeder. İndirme betiği yalnız tam
-enwiki dökümünü bilir (argüman yok, onlarca GB). Küçük veriyle uçtan uca deneme için ikisi de engel.
+- `--wiki simplewiki` download ve parse'a birlikte verilir (aws: `WIKI=simplewiki`).
+- `data/cleaned`, `data/graph`, `data/embeddings`, `data/training`, `models/checkpoints` wiki'ye göre
+  ayrılmaz ve her adım var olan çıktıyı atlar: wiki değiştirirken temiz dizinle başla.
+- `load_data` tabanı `--min-edges` ile iner; parse ve build'deki 1000 tabanları sabit.
+- `generate_training_data.py` `multiprocessing` için `fork` zorlar: yerel Windows'ta çalışmaz.
 
 ## In-link belleği
 `use_inlinks=True` ilk aramada `adjacency_matrix.tocsc()` kurar; tam grafta belleği kabaca ikiye katlar.

@@ -14,3 +14,7 @@ düzeyinde train/val ayrımı, argümanlı örnekleme karışımı, requirements
 
 ## [2026-12-09] birlestir | Dal main'e alındı
 Üst ajan testleri yeniden koşup dalı `main`'e ileri sardı. Push kullanıcıda.
+
+## [2026-12-09] geliştirme | küçük wiki seçeneği, kenar tabanı, hub skoru
+Dal `claude/kucuk-veri-hub`. `--wiki` (download/parse/aws), `load_data(min_edges)`, `in_degrees.npy`
+ile hub bileşeni. 96 pytest. Veri adımı çalıştırılmadı. Pagelinks şeması şüphesi tuzaklar.md'ye yazıldı.

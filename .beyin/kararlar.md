@@ -32,3 +32,16 @@ bir seçimdir; eski karışım `--legacy-mix` ile karşılaştırma için korunu
 ## [2026-12-09] Kayıp fonksiyonu ve model girdisi ölçüm olmadan değiştirilmez
 Neden: MSE yerine sıralama kaybı ve "başlangıç" girdisinin çıkarılması makul görünüyor, ama
 gerçek veriyle aynı benchmark'ta karşılaştırılmadan karar verilmez. Madde plan.md Aşama 3'te durur.
+
+## [2026-12-09] In-degree'ler ayrı dosyada: data/graph/in_degrees.npy (int32)
+Neden: `graph_statistics.json` içine liste koymak enwiki'de (~7 milyon sayfa) onlarca MB metin ve
+yüklerken yüzlerce MB'lık Python listesi demek; JSON'u insan ve doğrulama betikleri de okuyor. int32
+dizi sayfa başına 4 bayt (~28 MB), tek okuma. Yükleme anında komşuluk matrisinden hesaplamak da
+mümkündü ama `load_hybrid_scorer` matrisi yüklemiyor; ikinci kez yüklemek belleği ikiye katlardı.
+Kapsam: `build_adjacency_map.save_adjacency_map` yazar, `load_hybrid_scorer` okur. Dosya yoksa hub
+kapalı kalır ve uyarı verilir (eski graflar yeniden kurulmalı). Sentetik graf bellekte listeyi korur.
+
+## [2026-12-09] Kenar tabanı varsayılanı (1000) korunur, yalnız parametre olur
+Neden: Taban, ayrıştırıcının biçimi tanıyamayıp neredeyse boş graf ürettiği durumu yakalıyor; gerçek
+bir wiki milyonlarca kenar içerir. Silmek bu korumayı kaldırırdı.
+Kapsam: `TrainingDataGenerator.load_data(min_edges)`, `--min-edges`. parse/build/aws tabanlarına dokunulmadı.
