@@ -154,7 +154,16 @@ def format_table(rows: List[Dict]) -> str:
     return "\n".join(lines)
 
 
+def _safe_stdout() -> None:
+    """Windows konsolu (cp125x) ✓/→ gibi karakterleri basamazsa çökmesin."""
+    try:
+        sys.stdout.reconfigure(errors="replace")  # type: ignore[attr-defined]
+    except (AttributeError, ValueError):
+        pass
+
+
 def main(argv=None) -> int:
+    _safe_stdout()
     parser = argparse.ArgumentParser(
         description="Sentetik grafta arama yöntemlerini karşılaştır (gerçek veri gerekmez)",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
