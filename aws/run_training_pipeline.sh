@@ -63,6 +63,7 @@ log "=================================="
 # Step 1: Download Wikipedia dumps
 log "📥 Step 1/7: Downloading Wikipedia dumps..."
 if [ ! -f "$DATA_DIR/wikipedia_dumps/$WIKI-latest-page.sql.gz" ] || \
+   [ ! -f "$DATA_DIR/wikipedia_dumps/$WIKI-latest-linktarget.sql.gz" ] || \
    [ ! -f "$DATA_DIR/wikipedia_dumps/$WIKI-latest-pagelinks.sql.gz" ]; then
     python3 scripts/download_wikipedia_dumps.py --wiki "$WIKI" || error_handler "Download"
     log "✅ Wikipedia dumps downloaded"

@@ -69,6 +69,12 @@ Varsayılan kapalıdır (devrik graf belleği kabaca ikiye katlar; gerçek verid
 > `--wiki simplewiki` seçeneğini verin (AWS betiğinde `WIKI=simplewiki`). `data/` altındaki
 > çıktılar wiki'ye göre ayrılmaz ve var olan çıktı atlanır: wiki değiştirirken temiz bir
 > `data/` ile başlayın. Veri olmadan denemek için yukarıdaki sentetik karşılaştırmayı kullanın.
+>
+> Üç döküm iner: `page`, `pagelinks`, `linktarget`. Güncel dökümlerde (MediaWiki 1.43+)
+> `pagelinks` hedefi başlık yerine `pl_target_id` olarak tutar; ayrıştırıcı sütun sırasını
+> dökümün `CREATE TABLE` bölümünden okur ve hedefi `linktarget` üzerinden çözer. Bu düzeltmeden
+> önce üretilmiş `data/cleaned` ve ondan türeyen her şey (graf, embedding, eğitim verisi, model)
+> silinip yeniden üretilmelidir.
 
 ```bash
 # 1) Döküm indir (TAM enwiki, onlarca GB — yukarıdaki uyarıyı okuyun)
@@ -205,6 +211,12 @@ data, roughly doubles graph memory).
 > small data pass the same `--wiki simplewiki` to the download and parse steps
 > (`WIKI=simplewiki` for the AWS script). Outputs under `data/` are not per-wiki and existing
 > outputs are skipped, so start from a clean `data/` when switching wikis.
+>
+> Three dumps are downloaded: `page`, `pagelinks`, `linktarget`. Current dumps (MediaWiki
+> 1.43+) store the link target as `pl_target_id` instead of a title; the parser reads the
+> column order from the dump's own `CREATE TABLE` and resolves targets through `linktarget`.
+> Anything under `data/cleaned` produced before this fix, and everything built from it, must
+> be deleted and regenerated.
 
 ```bash
 python3 scripts/download_wikipedia_dumps.py   # FULL enwiki dumps, tens of GB

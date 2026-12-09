@@ -17,7 +17,7 @@ def dump_filenames(wiki: str = DEFAULT_WIKI) -> dict:
     """Dump file names for a wiki database name (enwiki, simplewiki, trwiki, ...)."""
     if not re.fullmatch(r"[a-z][a-z0-9_]*wiki", wiki):  # goes into a URL and a file path
         raise ValueError(f"Invalid wiki name: {wiki!r} (expected e.g. enwiki, simplewiki)")
-    return {table: f"{wiki}-latest-{table}.sql.gz" for table in ("pagelinks", "page")}
+    return {table: f"{wiki}-latest-{table}.sql.gz" for table in ("pagelinks", "linktarget", "page")}
 
 
 def dump_urls(wiki: str = DEFAULT_WIKI) -> dict:

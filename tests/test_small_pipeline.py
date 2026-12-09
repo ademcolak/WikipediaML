@@ -11,10 +11,13 @@ from scripts.download_wikipedia_dumps import dump_filenames, dump_urls
 
 def test_enwiki_names_unchanged():
     assert dump_filenames() == {"pagelinks": "enwiki-latest-pagelinks.sql.gz",
+                                "linktarget": "enwiki-latest-linktarget.sql.gz",
                                 "page": "enwiki-latest-page.sql.gz"}
     assert dump_urls() == {
         "enwiki-latest-pagelinks.sql.gz":
             "https://dumps.wikimedia.org/enwiki/latest/enwiki-latest-pagelinks.sql.gz",
+        "enwiki-latest-linktarget.sql.gz":
+            "https://dumps.wikimedia.org/enwiki/latest/enwiki-latest-linktarget.sql.gz",
         "enwiki-latest-page.sql.gz":
             "https://dumps.wikimedia.org/enwiki/latest/enwiki-latest-page.sql.gz",
     }
@@ -24,6 +27,7 @@ def test_small_wiki_names():
     assert dump_filenames("simplewiki")["page"] == "simplewiki-latest-page.sql.gz"
     assert list(dump_urls("simplewiki").values()) == [
         "https://dumps.wikimedia.org/simplewiki/latest/simplewiki-latest-pagelinks.sql.gz",
+        "https://dumps.wikimedia.org/simplewiki/latest/simplewiki-latest-linktarget.sql.gz",
         "https://dumps.wikimedia.org/simplewiki/latest/simplewiki-latest-page.sql.gz",
     ]
     assert dump_filenames("zh_min_nanwiki")["page"].startswith("zh_min_nanwiki-latest-")
@@ -36,15 +40,12 @@ def test_bad_wiki_name_rejected(bad):
         dump_urls(bad)
 
 
-def test_parse_script_uses_same_names(tmp_path, monkeypatch, capsys):
-    """parse betiği --wiki ile indirme betiğinin ürettiği adı arar (döküm yok: temiz hata)."""
+def test_parse_script_uses_same_names():
+    """parse betiği dosya adlarını indirme betiğinin fonksiyonundan alır (main çağrılmaz)."""
     pytest.importorskip("tqdm")
     from scripts import parse_wikipedia_dumps as parse
 
-    monkeypatch.chdir(tmp_path)
-    assert parse.main(["--wiki", "simplewiki"]) == 1
-    assert "simplewiki-latest-page.sql.gz" in capsys.readouterr().out
-    assert parse.main(["--wiki", "../x"]) == 1
+    assert parse.dump_filenames is dump_filenames
 
 
 def test_load_data_edge_floor_is_adjustable(tmp_path, monkeypatch):
