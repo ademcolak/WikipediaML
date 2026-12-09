@@ -6,3 +6,5 @@
 - [kararlar.md](kararlar.md): kararlar ve nedenleri
 - [log.md](log.md): kronolojik kayıt
 - [wiki/plan.md](wiki/plan.md): inceleme bulguları ve aşamalı ilerleme planı
+- [wiki/test.md](wiki/test.md): testler nasıl koşulur, sentetik graf fixture'ı, bozulmaması gereken sözleşmeler
+- [wiki/tuzaklar.md](wiki/tuzaklar.md): BFS etiket hatası, ölü hub bileşeni, küçük grafla hat engelleri, ortam tuzakları

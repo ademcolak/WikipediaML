@@ -35,6 +35,17 @@ Hedef (commit mesajından): rastgele sayfa çiftlerinde yol bulma oranını %100
 - `.cursor/worktrees.json` depoda.
 - Son commit'te anlatılan KG çalışması depoda yok.
 
+## İlerleme (2026-12-09, dal `claude/test-zemini`)
+- Aşama 0: bitti (pytest, README, requirements, CI dosyası; CI henüz GitHub'da koşmadı).
+- Aşama 2: kod bitti (toplu skorlama, tek gövde, in-link 1/2 adım). Kabul ölçütü (Aşama 1 tablosu)
+  gerçek veri bekliyor; yalnız sentetik grafta gösterildi.
+- Aşama 3: çift düzeyinde ayrım ve örnekleme karışımı bitti. Sıralama kaybı ve "başlangıç" girdisi
+  AÇIK: gerçek veriyle ölçülmeden değiştirilmeyecek (kararlar.md).
+- Aşama 4: kapandı (KG çalışması ve AWS verisi yok; kararlar.md).
+- Aşama 5: `scripts/find_path.py` var; `python -m wikipediaml` paketi ve web arayüzü yok.
+- Aşama 1: başlanmadı (veri gerekir). Sentetik karşılaştırma: `scripts/benchmark_synthetic.py`.
+- Plan dışı bulgular: wiki/tuzaklar.md (BFS etiket hatası düzeltildi; hub bileşeni ölü).
+
 ## Plan
 
 ### Aşama 0: Zemin (veri gerekmez)
