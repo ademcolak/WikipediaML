@@ -87,3 +87,6 @@ aws/config.sh
 
 # Checkpoints and Backups
 data/checkpoints/*.tar.gz
+
+# Editor-specific local config
+.cursor/
