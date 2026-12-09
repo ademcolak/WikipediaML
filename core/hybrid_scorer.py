@@ -13,6 +13,24 @@ import pickle
 from models.mlp_scorer import create_mlp_scorer
 
 
+def infer_mlp_architecture(state_dict: dict) -> Tuple[int, Tuple[int, ...]]:
+    """
+    Infer (embedding_dim, hidden_dims) of a basic MLPScorer from its state dict.
+
+    Lets checkpoints trained with a non-default (e.g. small, synthetic) architecture
+    be loaded without hard-coding 384 / (512, 256, 128).
+    """
+    linear_weights = [
+        v for k, v in state_dict.items()
+        if k.startswith('network.') and k.endswith('.weight') and v.dim() == 2
+    ]
+    if not linear_weights:
+        raise ValueError("State dict does not look like an MLPScorer checkpoint")
+    embedding_dim = linear_weights[0].shape[1] // 3
+    hidden_dims = tuple(int(w.shape[0]) for w in linear_weights[:-1])
+    return embedding_dim, hidden_dims
+
+
 class HybridScorer:
     """
     Hybrid scoring system that combines multiple heuristics:
@@ -23,25 +41,28 @@ class HybridScorer:
     
     def __init__(
         self,
-        model_path: Path,
+        model_path: Optional[Path],
         embeddings: np.ndarray,
         graph_stats: dict,
         device: str = 'cuda' if torch.cuda.is_available() else 'cpu',
         alpha: float = 0.6,  # Weight for MLP score
         beta: float = 0.3,   # Weight for cosine similarity
-        gamma: float = 0.1   # Weight for hub score
+        gamma: float = 0.1,  # Weight for hub score
+        model: Optional[torch.nn.Module] = None
     ):
         """
         Initialize hybrid scorer.
         
         Args:
-            model_path: Path to trained MLP model
+            model_path: Path to trained MLP model (may be None if ``model`` is given)
             embeddings: Page embeddings array
             graph_stats: Graph statistics including in-degrees
             device: Device for model inference
             alpha: Weight for MLP distance prediction
             beta: Weight for cosine similarity
             gamma: Weight for hub score
+            model: Ready-made MLP scorer. If given, nothing is loaded from disk
+                (used by tests and synthetic benchmarks).
         """
         self.device = device
         self.embeddings = embeddings
@@ -52,16 +73,28 @@ class HybridScorer:
         self.beta = beta
         self.gamma = gamma
         
-        # Load trained MLP model
-        self.model = create_mlp_scorer(
-            model_type="basic",
-            embedding_dim=384,
-            hidden_dims=(512, 256, 128),
-            dropout=0.2
-        )
+        if model is not None:
+            self.model = model
+        elif model_path is not None:
+            # Load trained MLP model; architecture is read from the checkpoint
+            checkpoint = torch.load(model_path, map_location=device)
+            state_dict = checkpoint['model_state_dict']
+            embedding_dim, hidden_dims = infer_mlp_architecture(state_dict)
+            if embedding_dim != embeddings.shape[1]:
+                raise ValueError(
+                    f"Model expects embedding_dim={embedding_dim} but embeddings have "
+                    f"dim={embeddings.shape[1]}"
+                )
+            self.model = create_mlp_scorer(
+                model_type="basic",
+                embedding_dim=embedding_dim,
+                hidden_dims=hidden_dims,
+                dropout=0.2
+            )
+            self.model.load_state_dict(state_dict)
+        else:
+            raise ValueError("Either model_path or model must be provided")
         
-        checkpoint = torch.load(model_path, map_location=device)
-        self.model.load_state_dict(checkpoint['model_state_dict'])
         self.model.to(device)
         self.model.eval()
         
@@ -203,6 +236,80 @@ class HybridScorer:
         
         return hybrid_score
     
+    def score_candidates_array(
+        self,
+        start_idx: int,
+        target_idx: int,
+        candidate_indices,
+        current_depth: int = 0,
+        batch_size: int = 8192
+    ) -> np.ndarray:
+        """
+        Score many candidates of one page in a single (chunked) model call.
+        
+        Same formula as ``score_candidate`` but vectorised: one forward pass per
+        ``batch_size`` candidates instead of one per candidate.
+        
+        Args:
+            start_idx: Current page index
+            target_idx: Target page index
+            candidate_indices: Candidate indices (list or array)
+            current_depth: Current search depth (unused, kept for API symmetry)
+            batch_size: Max candidates per forward pass
+            
+        Returns:
+            Array of scores aligned with ``candidate_indices`` (lower is better)
+        """
+        cand = np.asarray(candidate_indices, dtype=np.int64)
+        if cand.size == 0:
+            return np.zeros(0, dtype=np.float64)
+        
+        cand_emb = np.asarray(self.embeddings[cand], dtype=np.float32)
+        target_emb = np.asarray(self.embeddings[target_idx], dtype=np.float32)
+        start_emb = np.asarray(self.embeddings[start_idx], dtype=np.float32)
+        
+        # 1. MLP distance prediction (batched)
+        mlp_parts = []
+        with torch.no_grad():
+            start_t = torch.from_numpy(start_emb).to(self.device)
+            target_t = torch.from_numpy(target_emb).to(self.device)
+            for lo in range(0, len(cand), batch_size):
+                chunk = torch.from_numpy(cand_emb[lo:lo + batch_size]).to(self.device)
+                n = chunk.shape[0]
+                out = self.model(
+                    start_t.unsqueeze(0).expand(n, -1),
+                    target_t.unsqueeze(0).expand(n, -1),
+                    chunk
+                )
+                mlp_parts.append(out.reshape(-1).cpu().numpy())
+        mlp_distance = np.concatenate(mlp_parts).astype(np.float64)
+        
+        # 2. Cosine distance (same [0, 1] mapping as cosine_similarity)
+        cand64 = cand_emb.astype(np.float64)
+        target64 = target_emb.astype(np.float64)
+        norms = np.linalg.norm(cand64, axis=1) * np.linalg.norm(target64)
+        dots = cand64 @ target64
+        similarity = np.zeros(len(cand), dtype=np.float64)
+        nonzero = norms > 0
+        similarity[nonzero] = (dots[nonzero] / norms[nonzero] + 1.0) / 2.0
+        cosine_distance = 1.0 - similarity
+        
+        # 3. Hub score
+        if self.hub_scores is None:
+            hub = np.zeros(len(cand), dtype=np.float64)
+        else:
+            valid = (cand >= 0) & (cand < len(self.hub_scores))
+            hub = np.zeros(len(cand), dtype=np.float64)
+            hub[valid] = np.asarray(self.hub_scores)[cand[valid]]
+        
+        gamma_adjusted = np.where(mlp_distance > 5, self.gamma * 2.0, self.gamma)
+        
+        return (
+            self.alpha * mlp_distance +
+            self.beta * cosine_distance +
+            gamma_adjusted * (1.0 - hub)
+        )
+    
     def score_candidates_batch(
         self,
         start_idx: int,
@@ -211,7 +318,7 @@ class HybridScorer:
         current_depth: int = 0
     ) -> List[Tuple[int, float]]:
         """
-        Score multiple candidates efficiently.
+        Score multiple candidates efficiently (single batched model call).
         
         Args:
             start_idx: Current page index
@@ -222,21 +329,12 @@ class HybridScorer:
         Returns:
             List of (candidate_idx, score) tuples sorted by score
         """
-        scores = []
-        
-        for candidate_idx in candidate_indices:
-            score = self.score_candidate(
-                start_idx,
-                target_idx,
-                candidate_idx,
-                current_depth
-            )
-            scores.append((candidate_idx, score))
-        
-        # Sort by score (lower is better)
-        scores.sort(key=lambda x: x[1])
-        
-        return scores
+        scores = self.score_candidates_array(
+            start_idx, target_idx, candidate_indices, current_depth
+        )
+        # Stable sort: ties keep the input order (same as the old per-item loop)
+        order = np.argsort(scores, kind='stable')
+        return [(int(candidate_indices[i]), float(scores[i])) for i in order]
     
     def get_best_candidates(
         self,
