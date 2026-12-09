@@ -1,10 +1,10 @@
 # Durum
-Tarih: 2026-12-09 · Dal: claude/kucuk-veri-hub · Son commit: 180631b (+ bu checkpoint) · Yazan: Claude
+Tarih: 2026-12-09 · Dal: main · Son commit: 57db561 (+ bu kayıt) · Yazan: Claude
 
 ## Şu an
-`claude/kucuk-veri-hub` dalı (main 179e922 üzerinde, 2 kod commit'i) gözden geçirme bekliyor: küçük
+`claude/kucuk-veri-hub` dalı (main 179e922 üzerinde, 2 kod commit'i) üst ajanca doğrulanıp `main`'e alındı, push edildi, CI yeşil: küçük
 wiki seçeneği, ayarlanabilir kenar tabanı ve hub skoru düzeltmesi. `pytest`: 96 geçti (Windows,
-Python 3.11). Push ve birleştirme yapılmadı. Hiçbir veri adımı koşmadı; yerelde gerçek veri/model yok.
+Python 3.11). Hiçbir veri adımı koşmadı; yerelde gerçek veri/model yok.
 
 ## Yapılan
 - `download_wikipedia_dumps.py --wiki <ad>` ve `parse_wikipedia_dumps.py --wiki <ad>` (varsayılan
