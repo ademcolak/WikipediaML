@@ -410,28 +410,58 @@ def load_training_data(data_dir: Path) -> List[Dict]:
     return samples
 
 
-def split_data(samples: List[Dict], train_ratio: float = 0.8) -> Tuple[List[Dict], List[Dict]]:
-    """Split data into train and validation sets."""
+def split_data(
+    samples: List[Dict],
+    train_ratio: float = 0.8,
+    seed: int = 42
+) -> Tuple[List[Dict], List[Dict]]:
+    """
+    Split data into train and validation sets at the (start, target) PAIR level.
+
+    Every start/target pair contributes several candidate samples. Shuffling the
+    individual samples (the old behaviour) put candidates of the same pair on both
+    sides, so validation loss was measured on pairs the model had already seen
+    (leakage, optimistic validation). Here whole pairs go to one side only.
+
+    Args:
+        samples: Candidate samples (need 'start_idx' and 'target_idx')
+        train_ratio: Fraction of PAIRS used for training
+        seed: Seed for the shuffle (same seed -> same split)
+
+    Returns:
+        (train_samples, val_samples); the input list is not modified
+    """
     if len(samples) == 0:
         raise ValueError("Cannot split empty dataset! Please run generate_training_data.py first.")
     
-    n_train = int(len(samples) * train_ratio)
+    # Group sample positions by pair, keeping first-seen order for determinism
+    groups: Dict[Tuple[int, int], List[int]] = {}
+    for position, sample in enumerate(samples):
+        key = (int(sample['start_idx']), int(sample['target_idx']))
+        groups.setdefault(key, []).append(position)
     
-    # Ensure at least 1 sample in validation set
-    if n_train >= len(samples):
-        n_train = max(1, len(samples) - 1)
+    pair_keys = list(groups.keys())
+    if len(pair_keys) < 2:
+        raise ValueError(
+            "Need at least 2 distinct (start, target) pairs to split without leakage."
+        )
     
-    # Shuffle samples
-    np.random.shuffle(samples)  # type: ignore
+    rng = np.random.default_rng(seed)
+    order = rng.permutation(len(pair_keys))
     
-    train_samples = samples[:n_train]
-    val_samples = samples[n_train:]
+    n_train_pairs = int(len(pair_keys) * train_ratio)
+    # Ensure at least 1 pair on each side
+    n_train_pairs = min(max(n_train_pairs, 1), len(pair_keys) - 1)
     
-    print(f"✓ Train samples: {len(train_samples):,}")
-    print(f"✓ Validation samples: {len(val_samples):,}")
+    train_samples = [
+        samples[pos] for k in order[:n_train_pairs] for pos in groups[pair_keys[k]]
+    ]
+    val_samples = [
+        samples[pos] for k in order[n_train_pairs:] for pos in groups[pair_keys[k]]
+    ]
     
-    if len(train_samples) == 0 or len(val_samples) == 0:
-        raise ValueError("Split resulted in empty dataset! Need at least 2 samples.")
+    print(f"✓ Train: {len(train_samples):,} samples from {n_train_pairs:,} pairs")
+    print(f"✓ Validation: {len(val_samples):,} samples from {len(pair_keys) - n_train_pairs:,} pairs")
     
     return train_samples, val_samples
 
@@ -456,6 +486,10 @@ def main():
                        help='Training data directory')
     parser.add_argument('--output-dir', type=str, default='models/checkpoints',
                        help='Checkpoint output directory')
+    parser.add_argument('--train-ratio', type=float, default=0.8,
+                       help='Fraction of (start, target) pairs used for training')
+    parser.add_argument('--seed', type=int, default=42,
+                       help='Seed for the pair-level train/validation split')
     
     args = parser.parse_args()
     
@@ -485,7 +519,9 @@ def main():
         
         # Load data
         samples = load_training_data(data_dir)
-        train_samples, val_samples = split_data(samples, train_ratio=0.8)
+        train_samples, val_samples = split_data(
+            samples, train_ratio=args.train_ratio, seed=args.seed
+        )
         
         # Create datasets
         train_dataset = WikipediaLinkDataset(train_samples, embeddings_matrix)
