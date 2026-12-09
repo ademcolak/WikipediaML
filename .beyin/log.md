@@ -11,3 +11,6 @@ toplu skorlama, hedef in-link kümesiyle kesin tamamlama, çift yönlü BFS hata
 düzeyinde train/val ayrımı, argümanlı örnekleme karışımı, requirements/README/CI temizliği,
 `scripts/find_path.py` ve `scripts/benchmark_synthetic.py`. Veri adımı çalıştırılmadı, ağdan veri
 çekilmedi. Push yapılmadı.
+
+## [2026-12-09] birlestir | Dal main'e alındı
+Üst ajan testleri yeniden koşup dalı `main`'e ileri sardı. Push kullanıcıda.

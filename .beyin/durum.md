@@ -1,7 +1,8 @@
 # Durum
-Tarih: 2026-12-09 · Dal: claude/test-zemini · Son commit: c2f488b (+ bu checkpoint) · Yazan: Claude
+Tarih: 2026-12-09 · Dal: main · Son commit: c2f488b (+ bu checkpoint) · Yazan: Claude
 
 ## Şu an
+Üst ajan dalı bağımsız doğruladı (testleri yeniden koştu) ve `main`'e ileri sararak birleştirdi. `main` GitHub'ın önünde; push bekliyor (bu ortamdan push engelli, kullanıcı atacak). Aşağıdaki dal ve birleştirme notları birleştirme öncesine aittir.
 `claude/test-zemini` dalında test zemini, arama düzeltmeleri, in-link, eğitim tarafı düzeltmeleri,
 depo temizliği ve `find_path` komutu bitti. `pytest`: 84 geçti, atlanan yok (Linux VM, Python 3.10,
 torch 1.12.1; CI Python 3.11 + güncel CPU torch ile koşacak, henüz GitHub'da koşmadı: push yapılmadı).
