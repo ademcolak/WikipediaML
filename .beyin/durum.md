@@ -1,10 +1,10 @@
 # Durum
-Tarih: 2026-12-10 · Dal: claude/benchmark-altyapisi (main 9f6e067 üzerinde) · Son kod commit'i: 1137d16 · Yazan: Claude
+Tarih: 2026-12-10 · Dal: main · Son kod commit'i: benchmark havuzu spawn düzeltmesi · Yazan: Claude
 
 ## Şu an
 Kod hazır, gerçek veriyle hiçbir şey koşmadı. Yerelde veri/model yok; her şey yalnız sentetik
 grafla doğrulandı. `pytest`: 126 geçti (Windows, Python 3.11). Hiçbir sonuç sayısı yok.
-Son dört madde `claude/benchmark-altyapisi` dalında (4 kod commit'i); main'e alınmadı, push edilmedi.
+Hepsi üst ajanca doğrulanıp main'e alındı ve push edildi. Benchmark havuzu her platformda spawn kullanır: Linux CI'da torch yüklüyken fork takılıyordu.
 
 ## Ajan kararıyla yapılan, main'de
 Sen yokken sormadan yapıldı. Geri almak için ilgili commit'i `git revert` etmek yeter.

@@ -117,9 +117,9 @@ def run_tasks(tasks: List[Tuple[str, int, int]], n_workers: int, initargs: tuple
     if n_workers <= 1:
         init_worker(*initargs)
         return [run_single_test(t) for t in tqdm(tasks, desc="Benchmark")]
-    # fork where available; Windows has only spawn (init_worker loads from disk either way)
-    ctx = multiprocessing.get_context(
-        'fork' if 'fork' in multiprocessing.get_all_start_methods() else None)
+    # Always spawn: forking after the parent has loaded torch deadlocks on Linux, and
+    # init_worker loads everything from disk anyway, so fork saves nothing here
+    ctx = multiprocessing.get_context('spawn')
     with concurrent.futures.ProcessPoolExecutor(
             max_workers=n_workers, mp_context=ctx, initializer=init_worker, initargs=initargs) as executor:
         return list(tqdm(executor.map(run_single_test, tasks), total=len(tasks), desc="Benchmark"))

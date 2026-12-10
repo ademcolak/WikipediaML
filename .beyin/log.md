@@ -35,3 +35,5 @@ Dal `claude/benchmark-altyapisi` (175d871, 3b4c8f8, c315917). Ortak `core/benchm
 126 pytest. Veri adımı çalıştırılmadı; gerçek veriyle ölçüm yok.
 
 ## [2026-12-10] düzeltme | Benchmark BFS süresi devrik graf kurulumunu saymaz (1137d16). 126 pytest.
+
+## [2026-12-10] düzeltme | claude/benchmark-altyapisi main'e alındı; Linux CI'da havuz testi takıldı (torch yüklüyken fork). benchmark_navigator havuzu artık hep spawn.
