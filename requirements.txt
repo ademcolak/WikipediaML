@@ -17,5 +17,5 @@ tqdm>=4.65,<5
 # scripts/build_embedding_index.py
 sentence-transformers>=2.2,<6
 faiss-cpu>=1.7.4,<2
-# scripts/download_wikipedia_dumps.py, core/wikipedia_fallback.py
+# scripts/download_wikipedia_dumps.py
 requests>=2.31,<3

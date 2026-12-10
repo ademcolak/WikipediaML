@@ -145,12 +145,6 @@ aws/        EC2 kurulum ve hat betikleri
 data/       üretilen büyük dosyalar (git ile takip edilmez)
 ```
 
-Kullanılmayan / deneysel modüller (hiçbir yerden çağrılmıyor, testleri yok; silinmedi):
-- `core/fast_hybrid_scorer.py` — iki aşamalı skorlama denemesi (önce kosinüsle eleme, sonra
-  yalnız en iyi adaylarda MLP). Arama hattı bunu değil `core/hybrid_scorer.py`'yi kullanır.
-- `core/wikipedia_fallback.py` — canlı Wikipedia API'sine istek atan yedek gezgin. Arama
-  hattına bağlı değil; çalıştırılırsa ağ isteği yapar.
-
 ---
 
 ## English
@@ -267,9 +261,5 @@ python3 scripts/benchmark_navigator.py --n-pairs 50 --beam-width 50 --max-depth 
 ```
 core/    models/    scripts/    tests/    aws/    data/    README.md
 ```
-
-Unused / experimental modules (not imported anywhere, untested, kept on purpose):
-`core/fast_hybrid_scorer.py`, `core/wikipedia_fallback.py` (the latter makes live Wikipedia
-API requests if run).
 
 Note: `data/` contains large artifacts and is not tracked in git.
