@@ -1,10 +1,10 @@
 # Durum
-Tarih: 2026-12-10 · Dal: claude/benchmark-altyapisi (main 9f6e067 üzerinde) · Son kod commit'i: c315917 · Yazan: Claude
+Tarih: 2026-12-10 · Dal: claude/benchmark-altyapisi (main 9f6e067 üzerinde) · Son kod commit'i: 1137d16 · Yazan: Claude
 
 ## Şu an
 Kod hazır, gerçek veriyle hiçbir şey koşmadı. Yerelde veri/model yok; her şey yalnız sentetik
 grafla doğrulandı. `pytest`: 126 geçti (Windows, Python 3.11). Hiçbir sonuç sayısı yok.
-Dal `claude/benchmark-altyapisi` (3 kod commit'i) main'e alınmadı, push edilmedi.
+Son dört madde `claude/benchmark-altyapisi` dalında (4 kod commit'i); main'e alınmadı, push edilmedi.
 
 ## Ajan kararıyla yapılan, main'de
 Sen yokken sormadan yapıldı. Geri almak için ilgili commit'i `git revert` etmek yeter.
@@ -16,9 +16,7 @@ Sen yokken sormadan yapıldı. Geri almak için ilgili commit'i `git revert` etm
   döküm (linktarget) gerekir (1247f11).
 - İşçi havuzu fork yoksa spawn kullanır, Windows'ta çalışır (11aae6a).
 - Örnekleme: 10.000 denemede aralığa uyan tek çift çıkmazsa sonsuz döngü yerine hata (f5ad7d0, 9f6e067).
-
-## Ajan kararıyla yapılan, bu dalda (main'e alınmayı bekliyor)
-- Benchmark altyapısı (c315917): `python scripts/benchmark_navigator.py` sabit çift setinde BFS,
+- Benchmark altyapısı (c315917, 1137d16): `python scripts/benchmark_navigator.py` sabit çift setinde BFS,
   kosinüs-greedy, hub-greedy, MLP beam tablosunu `results/benchmark_<tarih>_<saat>.md`'ye yazar.
   Çift seti `results/pairs_seed0_n200.json`'a yazılır, sonraki koşular onu okur. `results/`
   `.gitignore`'dan çıktı. Varsayılanlar değişti: 200 çift (eski 50), tek işçi (eski 2).

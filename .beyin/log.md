@@ -33,3 +33,5 @@ linktarget üzerinden çözer; fork zorlaması kalktı. 114 pytest. Veri adımı
 Dal `claude/benchmark-altyapisi` (175d871, 3b4c8f8, c315917). Ortak `core/benchmark.py`, tek komutluk
 `benchmark_navigator.py` (tablo `results/` altına), CLI sarmalayıcı, iki kullanılmayan modül silindi.
 126 pytest. Veri adımı çalıştırılmadı; gerçek veriyle ölçüm yok.
+
+## [2026-12-10] düzeltme | Benchmark BFS süresi devrik graf kurulumunu saymaz (1137d16). 126 pytest.
