@@ -7,6 +7,7 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    timeout-minutes: 10  # testler ~1 dk surer; takilan kosu 6 saat beklemesin
     steps:
       - uses: actions/checkout@v4
 
