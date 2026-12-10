@@ -106,3 +106,24 @@ def test_hub_selection_by_out_degree(graph):
     assert len(hubs) == 10
     assert min(out_deg[hubs]) >= np.sort(out_deg)[-10]
     assert len(gen.get_high_degree_pages(top_k=10 ** 6)) == graph.n_pages   # küçük grafta taşmaz
+
+
+@pytest.mark.parametrize("method", [None, "spawn"])
+def test_generate_samples_in_worker_processes(graph, monkeypatch, method):
+    """İşçi süreçler grafı initializer'dan alır: fork olmayan platformda (Windows, spawn) da çalışır."""
+    import multiprocessing
+
+    gen = _generator(graph)
+    # ana süreçte globaller boş: işçiler onları yalnız initializer'dan alabilir
+    monkeypatch.setattr(gtd, "SHARED_MATRIX_FWD", None)
+    monkeypatch.setattr(gtd, "SHARED_MATRIX_BWD", None)
+    if method:
+        monkeypatch.setattr(gtd, "_mp_context", lambda: multiprocessing.get_context(method))
+    np.random.seed(0)
+
+    samples = gen.generate_training_samples(n_samples=15, max_depth=10, min_distance=1,
+                                            max_distance=10, n_workers=2)
+    assert len(samples) == 15
+    for row in samples:
+        ref = bfs_distances(graph.adjacency_matrix, row["start_idx"])[row["target_idx"]]
+        assert row["distance"] == ref and 1 <= ref <= 10

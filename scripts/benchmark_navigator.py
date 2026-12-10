@@ -280,8 +280,9 @@ class NavigatorBenchmark:
             'success_rate': 0.0
         }
         
-        # Use spawn/fork context
-        ctx = multiprocessing.get_context('fork')
+        # fork where available; Windows has only spawn (init_worker loads from disk either way)
+        ctx = multiprocessing.get_context(
+            'fork' if 'fork' in multiprocessing.get_all_start_methods() else None)
         
         with concurrent.futures.ProcessPoolExecutor(
             max_workers=n_workers,

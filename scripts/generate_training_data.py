@@ -20,10 +20,24 @@ import os
 import time
 
 # Global shared variables for multiprocessing
-# We use these global variables so that child processes can inherit them
-# via copy-on-write (on Linux/Unix) without pickling overhead.
+# With fork (Linux/macOS) child processes inherit these via copy-on-write without
+# pickling. Where fork does not exist (Windows) _init_worker sets them in each worker.
 SHARED_MATRIX_FWD = None
 SHARED_MATRIX_BWD = None
+
+
+def _mp_context():
+    """fork where the platform has it (no copy of the graph), otherwise the default (spawn)."""
+    if 'fork' in multiprocessing.get_all_start_methods():
+        return multiprocessing.get_context('fork')
+    return multiprocessing.get_context()
+
+
+def _init_worker(matrix_fwd, matrix_bwd):
+    """Pool initializer. Under spawn the matrices are pickled once per worker."""
+    global SHARED_MATRIX_FWD, SHARED_MATRIX_BWD
+    SHARED_MATRIX_FWD = matrix_fwd
+    SHARED_MATRIX_BWD = matrix_bwd
 
 def bidirectional_bfs(start_idx: int, target_idx: int, max_depth: int = 20) -> int:
     """
@@ -313,12 +327,14 @@ class TrainingDataGenerator:
         output_file: Path = None,
         existing_count: int = 0,
         pair_mix: Dict[str, float] = None,
-        hub_top_k: int = 50000
+        hub_top_k: int = 50000,
+        n_workers: int = None
     ) -> List[Dict]:
         """
         Generate training samples using multiprocessing and bidirectional BFS.
         
         Args:
+            n_workers: Worker processes; None uses cpu_count - 2
             pair_mix: Shares of hub/random pair kinds (see DEFAULT_PAIR_MIX);
                 None uses the default
             hub_top_k: How many top out-degree pages count as hubs
@@ -340,7 +356,8 @@ class TrainingDataGenerator:
         print(f"✓ Using {len(hub_pages):,} hub pages for sampling")
             
         # Multiprocessing setup
-        n_workers = max(1, multiprocessing.cpu_count() - 2)
+        if n_workers is None:
+            n_workers = max(1, multiprocessing.cpu_count() - 2)
         print(f"✓ Using {n_workers} worker processes")
         sys.stdout.flush()
         
@@ -349,7 +366,12 @@ class TrainingDataGenerator:
         
         start_time = time.time()
         
-        with concurrent.futures.ProcessPoolExecutor(max_workers=n_workers) as executor:
+        with concurrent.futures.ProcessPoolExecutor(
+            max_workers=n_workers,
+            mp_context=_mp_context(),
+            initializer=_init_worker,
+            initargs=(self.adjacency_matrix, self.adjacency_matrix_rev)
+        ) as executor:
             with tqdm(total=n_samples, desc="Generating samples") as pbar:
                 while len(samples) < n_samples:
                     # 1. Generate batch of candidate pairs
@@ -713,6 +735,4 @@ def main():
         return 1
 
 if __name__ == "__main__":
-    # Needed for multiprocessing on Windows/MacOS, good practice on Linux
-    multiprocessing.set_start_method('fork', force=True)
     sys.exit(main())
