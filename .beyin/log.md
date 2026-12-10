@@ -24,3 +24,5 @@ ile hub bileşeni. 96 pytest. Veri adımı çalıştırılmadı. Pagelinks şema
 ## [2026-12-10] geliştirme | pagelinks/linktarget ayrıştırıcısı, Windows'ta işçi havuzu
 Dal `claude/pagelinks-semasi` (1247f11, 11aae6a). Ayrıştırıcı sütun sırasını dökümden okur, hedefi
 linktarget üzerinden çözer; fork zorlaması kalktı. 114 pytest. Veri adımı çalıştırılmadı.
+
+## [2026-12-10] birleştirme | claude/pagelinks-semasi doğrulandı, main'e alındı, push edildi; CI yeşil.

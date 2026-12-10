@@ -1,10 +1,10 @@
 # Durum
-Tarih: 2026-12-10 · Dal: claude/pagelinks-semasi · Son commit: 11aae6a (+ bu checkpoint) · Yazan: Claude
+Tarih: 2026-12-10 · Dal: main · Son commit: 58ccf5b (+ bu kayıt) · Yazan: Claude
 
 ## Şu an
-`claude/pagelinks-semasi` dalı (main 5707bd1 üzerinde, 2 kod commit'i) gözden geçirme bekliyor:
+`claude/pagelinks-semasi` dalı (main 5707bd1 üzerinde, 2 kod commit'i) üst ajanca okunup doğrulandı, `main`'e alındı, push edildi, CI yeşil:
 ayrıştırıcının pagelinks/linktarget düzeltmesi ve Windows'ta çalışan işçi havuzu. `pytest`: 114 geçti
-(Windows, Python 3.11). Push ve birleştirme yapılmadı; CI bu dalda koşmadı. Hiçbir veri adımı
+(Windows, Python 3.11). Hiçbir veri adımı
 koşmadı, yerelde gerçek veri/model yok: aşağıdaki her şey yalnız sentetik fixture'la doğrulandı.
 
 ## Yapılan
