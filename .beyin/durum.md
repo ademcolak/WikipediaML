@@ -1,9 +1,9 @@
 # Durum
-Tarih: 2026-12-10 · Dal: main · Son commit: 58ccf5b (+ bu kayıt) · Yazan: Claude
+Tarih: 2026-12-10 · Dal: main · Son commit: örnekleme deneme sınırı (+ bu kayıt) · Yazan: Claude
 
 ## Şu an
 `claude/pagelinks-semasi` dalı (main 5707bd1 üzerinde, 2 kod commit'i) üst ajanca okunup doğrulandı, `main`'e alındı, push edildi, CI yeşil:
-ayrıştırıcının pagelinks/linktarget düzeltmesi ve Windows'ta çalışan işçi havuzu. `pytest`: 114 geçti
+ayrıştırıcının pagelinks/linktarget düzeltmesi ve Windows'ta çalışan işçi havuzu. `pytest`: 115 geçti
 (Windows, Python 3.11). Hiçbir veri adımı
 koşmadı, yerelde gerçek veri/model yok: aşağıdaki her şey yalnız sentetik fixture'la doğrulandı.
 

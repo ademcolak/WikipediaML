@@ -26,3 +26,5 @@ Dal `claude/pagelinks-semasi` (1247f11, 11aae6a). Ayrıştırıcı sütun sıras
 linktarget üzerinden çözer; fork zorlaması kalktı. 114 pytest. Veri adımı çalıştırılmadı.
 
 ## [2026-12-10] birleştirme | claude/pagelinks-semasi doğrulandı, main'e alındı, push edildi; CI yeşil.
+
+## [2026-12-10] düzeltme | Eğitim verisi üretimi: aralığa uyan çift bulunamazsa (deneme/örnek oranı 1000'i aşınca) sonsuz döngü yerine hata. 115 pytest.
