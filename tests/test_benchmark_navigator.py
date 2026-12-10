@@ -32,7 +32,8 @@ def test_shortest_links_matches_reference_bfs(graph):
         for s, t in pairs:
             d = int(bfs_distances(graph.adjacency_matrix, s)[t])
             expected.append(d if 0 <= d <= max_depth else -1)
-        assert cb.shortest_links(graph.adjacency_matrix, pairs, max_depth) == expected
+        links, seconds = cb.shortest_links(graph.adjacency_matrix, pairs, max_depth)
+        assert links == expected and len(seconds) == len(pairs)
     assert -1 in expected and max(expected) > 2
 
 

@@ -36,18 +36,24 @@ def load_pairs(path: Path, seed: int, n_pairs: int) -> Dict[str, List[Pair]]:
     return {k: [tuple(p) for p in v] for k, v in data["sets"].items()}
 
 
-def shortest_links(adjacency, pairs: Sequence[Pair], max_depth: int) -> List[int]:
-    """Her çift için en kısa yolun bağlantı sayısı (yol yok ya da > max_depth: -1).
+def shortest_links(adjacency, pairs: Sequence[Pair], max_depth: int) -> Tuple[List[int], List[float]]:
+    """Her çift için en kısa yolun bağlantı sayısı (yol yok ya da > max_depth: -1) ve arama süresi.
 
     Eğitim etiketlerini de üreten, testli çift yönlü BFS'i kullanır; grafın devriğini
-    bellekte kurar (çağrı bitince bırakılır).
+    bellekte kurar (çağrı bitince bırakılır). Süreler devrik kurulumunu içermez.
     """
+    import time
     from scripts import generate_training_data as gtd
 
     saved = gtd.SHARED_MATRIX_FWD, gtd.SHARED_MATRIX_BWD
     gtd.SHARED_MATRIX_FWD, gtd.SHARED_MATRIX_BWD = adjacency, adjacency.transpose().tocsr()
     try:
-        return [gtd.bidirectional_bfs(s, t, max_depth) for s, t in pairs]
+        links, seconds = [], []
+        for s, t in pairs:
+            t0 = time.perf_counter()
+            links.append(gtd.bidirectional_bfs(s, t, max_depth))
+            seconds.append(time.perf_counter() - t0)
+        return links, seconds
     finally:
         gtd.SHARED_MATRIX_FWD, gtd.SHARED_MATRIX_BWD = saved
 

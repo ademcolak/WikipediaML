@@ -73,9 +73,7 @@ def run_benchmark(
     scorer = build_scorer(graph, seed, scorer_kind)
     i2p = graph.page_mappings['index_to_page_id']
 
-    t0 = time.perf_counter()
-    optimum = shortest_links(graph.adjacency_matrix, pairs, max_depth)
-    bfs_seconds = time.perf_counter() - t0
+    optimum, bfs_seconds = shortest_links(graph.adjacency_matrix, pairs, max_depth)
 
     def beam(**kw) -> Callable[[int, int], Tuple[Optional[List[int]], int]]:
         nav = BeamSearchNavigator(graph.adjacency_matrix, graph.page_mappings, scorer,
@@ -96,7 +94,7 @@ def run_benchmark(
         (f"Beam k={beam_width} + in-link 2 adım", beam(use_inlinks=True, inlink_hops=2)),
     ]
 
-    rows = [summarize("BFS optimum (üst sınır)", optimum, optimum, [None] * len(pairs), bfs_seconds)]
+    rows = [summarize("BFS optimum (üst sınır)", optimum, optimum, [None] * len(pairs), sum(bfs_seconds))]
     for name, fn in methods:
         t0 = time.perf_counter()
         results = [fn(s, t) for s, t in pairs]

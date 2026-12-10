@@ -173,12 +173,14 @@ def run_benchmark(args, argv: List[str], pairs_file: Path, sets: Dict[str, List[
     # BFS optimum ana süreçte: devrik graf yalnız burada ve bir kez kurulur
     adjacency = load_npz(graph_dir / "adjacency_matrix.npz")
     n_pages, n_links = adjacency.shape[0], adjacency.nnz
-    optimum, bfs_seconds = {}, {}
-    for name, pairs in sets.items():
-        t0 = time.perf_counter()
-        optimum[name] = shortest_links(adjacency, [(p2i[s], p2i[t]) for s, t in pairs], args.max_depth)
-        bfs_seconds[name] = time.perf_counter() - t0
+    links, seconds = shortest_links(
+        adjacency, [(p2i[s], p2i[t]) for pairs in sets.values() for s, t in pairs], args.max_depth)
     del adjacency
+    optimum, bfs_seconds, offset = {}, {}, 0
+    for name, pairs in sets.items():
+        optimum[name] = links[offset:offset + len(pairs)]
+        bfs_seconds[name] = sum(seconds[offset:offset + len(pairs)])
+        offset += len(pairs)
 
     scorer_kwargs = {k: getattr(args, k) for k in ("alpha", "beta", "gamma") if getattr(args, k) is not None}
     labels = method_labels(args.navigator, args.beam_width, args.inlinks)
