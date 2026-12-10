@@ -7,6 +7,7 @@ küçük bir graf kurar ve aynı sabit çift setinde şu yöntemleri karşılaş
 
   - BFS optimum          : en kısa yol (üst sınır)
   - Kosinüs-greedy       : her adımda hedefe kosinüsçe en yakın komşuya git
+  - Hub-greedy           : her adımda gelen bağlantısı en çok olan komşuya git
   - Beam                 : mevcut BeamSearchNavigator (hibrit skor)
   - Beam + in-link (1)   : hedefe 1 adım uzaktaki sayfa kümesiyle kesin tamamlama
   - Beam + in-link (2)   : 1 ve 2 adım uzaktaki kümelerle
@@ -30,39 +31,14 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from core.synthetic import SyntheticGraph, bfs_distances, make_synthetic_graph  # noqa: E402
+from core.benchmark import (TABLE_NOTE, cosine_greedy, format_table, hub_greedy,  # noqa: E402
+                            sample_pairs, shortest_links, summarize)
+from core.synthetic import SyntheticGraph, make_synthetic_graph  # noqa: E402
 
 DISCLAIMER = (
     "UYARI: Sentetik graf + rastgele embedding + eğitilmemiş MLP. Bu sayılar gerçek "
     "Wikipedia performansını göstermez."
 )
-
-
-def sample_pairs(n_pages: int, n_pairs: int, seed: int) -> List[Tuple[int, int]]:
-    """Seed'li, sabit (başlangıç, hedef) indeks çiftleri."""
-    rng = np.random.default_rng(seed)
-    pairs = []
-    while len(pairs) < n_pairs:
-        s, t = (int(x) for x in rng.choice(n_pages, 2, replace=False))
-        pairs.append((s, t))
-    return pairs
-
-
-def cosine_greedy(graph: SyntheticGraph, start: int, target: int, max_depth: int) -> Optional[List[int]]:
-    """Geri dönüşsüz açgözlü yürüyüş: ziyaret edilmemiş komşulardan hedefe en benzer olana git."""
-    adj, emb = graph.adjacency_matrix, graph.embeddings
-    path, visited, current = [start], {start}, start
-    for _ in range(max_depth):
-        neighbors = adj.indices[adj.indptr[current]:adj.indptr[current + 1]]
-        if target in set(neighbors.tolist()):
-            return path + [target]
-        fresh = np.array([n for n in neighbors if int(n) not in visited], dtype=np.int64)
-        if len(fresh) == 0:
-            return None
-        current = int(fresh[np.argmax(emb[fresh] @ emb[target])])
-        visited.add(current)
-        path.append(current)
-    return None
 
 
 def build_scorer(graph: SyntheticGraph, seed: int, scorer_kind: str):
@@ -97,61 +73,37 @@ def run_benchmark(
     scorer = build_scorer(graph, seed, scorer_kind)
     i2p = graph.page_mappings['index_to_page_id']
 
-    # BFS optimum (bağlantı sayısı; max_depth'i aşan ya da ulaşılamayan: -1)
-    dist_cache: Dict[int, np.ndarray] = {}
-    optimum = []
-    for s, t in pairs:
-        if s not in dist_cache:
-            dist_cache[s] = bfs_distances(graph.adjacency_matrix, s)
-        d = int(dist_cache[s][t])
-        optimum.append(d if 0 <= d <= max_depth else -1)
+    t0 = time.perf_counter()
+    optimum = shortest_links(graph.adjacency_matrix, pairs, max_depth)
+    bfs_seconds = time.perf_counter() - t0
 
-    def beam(**kw) -> Callable[[int, int], Optional[List[int]]]:
+    def beam(**kw) -> Callable[[int, int], Tuple[Optional[List[int]], int]]:
         nav = BeamSearchNavigator(graph.adjacency_matrix, graph.page_mappings, scorer,
                                   beam_width=beam_width, max_depth=max_depth, **kw)
-        return lambda s, t: nav.search(i2p[s], i2p[t])
 
+        def run(s, t):
+            path, stats = nav.search_with_stats(i2p[s], i2p[t])
+            return path, stats['nodes_expanded']
+        return run
+
+    adj, in_degrees = graph.adjacency_matrix, np.asarray(graph.graph_stats['in_degrees'])
     scorer_label = "hibrit, eğitilmemiş MLP" if scorer_kind == "hybrid" else "yalnız kosinüs"
-    methods: List[Tuple[str, Optional[Callable]]] = [
-        ("BFS optimum (üst sınır)", None),
-        ("Kosinüs-greedy", lambda s, t: cosine_greedy(graph, s, t, max_depth)),
+    methods: List[Tuple[str, Callable]] = [
+        ("Kosinüs-greedy", lambda s, t: cosine_greedy(adj, graph.embeddings, s, t, max_depth)),
+        ("Hub-greedy", lambda s, t: hub_greedy(adj, in_degrees, s, t, max_depth)),
         (f"Beam k={beam_width} ({scorer_label})", beam()),
         (f"Beam k={beam_width} + in-link 1 adım", beam(use_inlinks=True, inlink_hops=1)),
         (f"Beam k={beam_width} + in-link 2 adım", beam(use_inlinks=True, inlink_hops=2)),
     ]
 
-    rows = []
+    rows = [summarize("BFS optimum (üst sınır)", optimum, optimum, [None] * len(pairs), bfs_seconds)]
     for name, fn in methods:
         t0 = time.perf_counter()
-        lengths, ratios = [], []
-        for (s, t), opt in zip(pairs, optimum):
-            if fn is None:
-                links = opt
-            else:
-                path = fn(s, t)
-                links = len(path) - 1 if path is not None else -1
-            if links >= 0:
-                lengths.append(links)
-                if opt > 0:
-                    ratios.append(links / opt)
-        rows.append({
-            "method": name,
-            "success_rate": 100.0 * len(lengths) / len(pairs),
-            "avg_links": float(np.mean(lengths)) if lengths else float("nan"),
-            "avg_ratio": float(np.mean(ratios)) if ratios else float("nan"),
-            "seconds": time.perf_counter() - t0,
-        })
+        results = [fn(s, t) for s, t in pairs]
+        seconds = time.perf_counter() - t0
+        rows.append(summarize(name, [len(p) - 1 if p is not None else -1 for p, _ in results],
+                              optimum, [e for _, e in results], seconds))
     return rows
-
-
-def format_table(rows: List[Dict]) -> str:
-    header = f"{'Yöntem':<40} {'Başarı %':>9} {'Ort. bağlantı':>14} {'Yol/optimum':>12}"
-    lines = [header, "-" * len(header)]
-    for r in rows:
-        lines.append(
-            f"{r['method']:<40} {r['success_rate']:>9.1f} {r['avg_links']:>14.2f} {r['avg_ratio']:>12.2f}"
-        )
-    return "\n".join(lines)
 
 
 def _safe_stdout() -> None:
@@ -195,7 +147,7 @@ def main(argv=None) -> int:
     print()
     print(format_table(rows))
     print()
-    print("Başarı %: tüm çiftler üzerinden. Ort. bağlantı ve yol/optimum: yalnız bulunan yollar.")
+    print(TABLE_NOTE)
     print(DISCLAIMER)
     return 0
 

@@ -75,8 +75,7 @@ Thumbs.db
 .coverage
 htmlcov/
 
-# Results & Outputs
-results/
+# Outputs (results/ depoya girer: benchmark tabloları ve çift dosyaları)
 outputs/
 *.zip
 

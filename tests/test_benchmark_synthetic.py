@@ -18,8 +18,9 @@ def _load():
 def test_benchmark_rows_are_consistent(capsys):
     mod = _load()
     rows = mod.run_benchmark(n_pages=150, n_pairs=60, beam_width=2, max_depth=8, seed=0)
-    assert len(rows) == 5
-    bfs, greedy, beam, hop1, hop2 = rows
+    assert len(rows) == 6
+    bfs, greedy, hub, beam, hop1, hop2 = rows
+    assert bfs["avg_expanded"] is None and all(r["avg_expanded"] >= 1 for r in rows[1:])
     # hiçbir yöntem BFS üst sınırını geçemez
     for r in rows[1:]:
         assert r["success_rate"] <= bfs["success_rate"] + 1e-9
@@ -42,4 +43,4 @@ def test_cli_prints_table_and_disclaimer(capsys):
     assert mod.main(["--n-pages", "120", "--n-pairs", "20"]) == 0
     out = capsys.readouterr().out
     assert "gerçek Wikipedia performansını göstermez" in out
-    assert "BFS optimum" in out and "in-link 2 adım" in out
+    assert "BFS optimum" in out and "in-link 2 adım" in out and "Hub-greedy" in out

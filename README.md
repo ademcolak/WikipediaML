@@ -39,8 +39,8 @@ kullanır (`core/synthetic.py`, `tests/`). GitHub Actions her push'ta aynı test
 python scripts/benchmark_synthetic.py
 python scripts/benchmark_synthetic.py --n-pages 1000 --n-pairs 500 --beam-width 5
 ```
-Aynı sabit çift setinde BFS optimum, kosinüs-greedy, beam ve in-link'li beam için başarı
-oranı ve ortalama yol uzunluğu tablosu basar.
+Aynı sabit çift setinde BFS optimum, kosinüs-greedy, hub-greedy, beam ve in-link'li beam için
+gerçek benchmark ile aynı sütunları basar (ortak kod: `core/benchmark.py`).
 
 > **Uyarı:** Graf yapay, embedding'ler rastgele, MLP eğitilmemiştir. Bu sayılar **gerçek
 > Wikipedia performansını göstermez**; yalnız arama mantığının göreli davranışını gösterir.
@@ -133,8 +133,15 @@ python3 scripts/check_graph_connectivity.py
 
 ### Benchmark (gerçek veri gerekir)
 ```bash
-python3 scripts/benchmark_navigator.py --n-pairs 50 --beam-width 50 --max-depth 10
+python scripts/benchmark_navigator.py
+python scripts/benchmark_navigator.py --inlinks 2 --beam-width 50     # in-link'li beam satırları da
 ```
+Aynı sabit çift setinde BFS optimum (üst sınır), kosinüs-greedy, hub-greedy ve MLP'li beam için
+başarı oranı, ortalama yol uzunluğu, yol/optimum, genişletilen düğüm ve süre tablosunu
+`results/benchmark_<tarih>_<saat>.md` dosyasına yazar. Çift seti ilk koşuda seed ile üretilip
+`results/pairs_seed0_n200.json` dosyasına yazılır, sonraki koşular aynı dosyayı okur.
+Rastgele-rastgele çiftler ve eğitim verisindeki çiftler ayrı tablolardır. Wiki ya da graf
+değişince çift dosyası uyuşmaz; betik açık hata verir, yeni `--pairs-file` verin.
 
 ### Proje Yapısı
 ```
@@ -182,7 +189,7 @@ GitHub Actions runs them on every push.
 ```bash
 python scripts/benchmark_synthetic.py
 ```
-Compares BFS optimum, cosine-greedy, beam search and beam search with target in-links on a
+Compares BFS optimum, cosine-greedy, hub-greedy, beam search and beam search with target in-links on a
 fixed pair set.
 
 > **Warning:** synthetic graph, random embeddings, untrained MLP. These numbers **do not
@@ -257,8 +264,12 @@ python3 scripts/check_graph_connectivity.py
 
 ### Benchmark (needs real data)
 ```bash
-python3 scripts/benchmark_navigator.py --n-pairs 50 --beam-width 50 --max-depth 10
+python scripts/benchmark_navigator.py
 ```
+Compares BFS optimum (upper bound), cosine-greedy, hub-greedy and the MLP beam search on a
+fixed, seeded pair set (written to `results/pairs_seed0_n200.json` on the first run and reused
+afterwards) and writes the table to `results/benchmark_<date>_<time>.md`. Random-random pairs
+and pairs taken from the training data are reported separately.
 
 ### Project Structure
 ```
