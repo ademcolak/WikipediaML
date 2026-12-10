@@ -1,15 +1,11 @@
 """Adım 6: scripts/find_path.py — eksik dosya davranışı ve sentetik uçtan uca koşu."""
 import importlib.util
-import json
 import os
-import pickle
 import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
 import pytest
-from scipy.sparse import save_npz
 
 from core.synthetic import bfs_distances, is_valid_path
 
@@ -74,25 +70,6 @@ def test_resolve_title(find_path):
     assert find_path.resolve_title(pages, "Albert Einstein") == 1
     assert find_path.resolve_title(pages, "albert einstein") == 1
     assert find_path.resolve_title(pages, "Yok") is None
-
-
-@pytest.fixture()
-def artifacts(tmp_path, graph, mlp):
-    """Projedeki dosya biçimleriyle sentetik artefaktlar (gerçek veri yok)."""
-    torch = pytest.importorskip("torch")
-    (tmp_path / "graph").mkdir()
-    (tmp_path / "emb").mkdir()
-    (tmp_path / "ckpt").mkdir()
-    save_npz(tmp_path / "graph" / "adjacency_matrix.npz", graph.adjacency_matrix)
-    with open(tmp_path / "graph" / "page_mappings.pkl", "wb") as f:
-        pickle.dump(graph.page_mappings, f)
-    stats = {k: v for k, v in graph.graph_stats.items() if k != "in_degrees"}   # gerçek hattaki gibi:
-    np.save(tmp_path / "graph" / "in_degrees.npy",                              # dizi ayrı dosyada
-            np.array(graph.graph_stats["in_degrees"], dtype=np.int32))
-    (tmp_path / "graph" / "graph_statistics.json").write_text(json.dumps(stats), encoding="utf-8")
-    np.save(tmp_path / "emb" / "embeddings.npy", graph.embeddings)
-    torch.save({"model_state_dict": mlp.state_dict()}, tmp_path / "ckpt" / "model.pt")
-    return tmp_path
 
 
 def test_end_to_end_on_synthetic_artifacts(find_path, artifacts, graph, capsys):

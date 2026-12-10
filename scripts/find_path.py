@@ -3,6 +3,7 @@
 İki Wikipedia sayfası arasında yol bul.
 
     python scripts/find_path.py "Albert Einstein" "Banana"
+    python -m wikipediaml path "Albert Einstein" "Banana"     # aynı şey
 
 Yalnız YERELDE üretilmiş graf/embedding/model dosyalarıyla çalışır; hiçbir şey
 indirmez ve Wikipedia'ya istek atmaz. Dosyalar yoksa hangilerinin eksik olduğunu
@@ -77,9 +78,10 @@ def _safe_stdout() -> None:
         pass
 
 
-def main(argv=None) -> int:
+def main(argv=None, prog=None) -> int:
     _safe_stdout()
     parser = argparse.ArgumentParser(
+        prog=prog,
         description="İki Wikipedia sayfası arasında yerel graf + model ile yol bul",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )

@@ -49,7 +49,8 @@ oranı ve ortalama yol uzunluğu tablosu basar.
 
 ### Yol bulma komutu
 ```bash
-python scripts/find_path.py "Albert Einstein" "Banana"
+python -m wikipediaml path "Albert Einstein" "Banana"
+python scripts/find_path.py "Albert Einstein" "Banana"      # aynı komut / same command
 python scripts/find_path.py "Albert Einstein" "Banana" --beam-width 50 --inlinks 1
 ```
 Yalnız yerelde üretilmiş dosyalarla çalışır (`data/graph/`, `data/embeddings/`,
@@ -140,6 +141,7 @@ python3 scripts/benchmark_navigator.py --n-pairs 50 --beam-width 50 --max-depth 
 core/       arama ve skorlama (beam_search, advanced_navigator, hybrid_scorer, synthetic)
 models/     MLP skorlayıcı
 scripts/    veri hattı, eğitim, benchmark, find_path
+wikipediaml/  `python -m wikipediaml path` girişi (find_path sarmalayıcısı)
 tests/      pytest (sentetik graf)
 aws/        EC2 kurulum ve hat betikleri
 data/       üretilen büyük dosyalar (git ile takip edilmez)
@@ -189,7 +191,8 @@ fixed pair set.
 
 ### Path command
 ```bash
-python scripts/find_path.py "Albert Einstein" "Banana"
+python -m wikipediaml path "Albert Einstein" "Banana"
+python scripts/find_path.py "Albert Einstein" "Banana"      # aynı komut / same command
 python scripts/find_path.py "Albert Einstein" "Banana" --beam-width 50 --inlinks 1
 ```
 Works only with locally generated files and downloads nothing. If files are missing it lists
