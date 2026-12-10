@@ -64,3 +64,23 @@ Kullanıcı 2026-12-10'da "her şeye yetkin var, inisiyatif al" dedi. Üst ajan�
 commit/merge/push ve geri alınabilir tasarım kararlarını kapsar. Kullanıcının "ben açıkça istemeden
 çalıştırma" dediği veri adımları (download/parse/build/generate betikleri, `aws/*.sh`, canlı
 Wikipedia API) genel yetkiyle açılmış sayılmaz; hâlâ kapalı.
+
+## [2026-12-10] Benchmark: BFS optimumu ana süreçte, mevcut çift yönlü BFS ile (ajan kararı)
+Neden: `core.synthetic.bfs_distances` saf Python, gerçek grafta kullanılamaz. Eğitim etiketlerini
+üreten `bidirectional_bfs` zaten testli ve hızlı; ikinci bir BFS yazılmadı. Devrik graf gerektiği için
+optimum işçilerde değil ana süreçte bir kez hesaplanır, sonra bırakılır.
+Kapsam: `core/benchmark.shortest_links`. Bedel: `core`, `scripts.generate_training_data`'yı import eder.
+
+## [2026-12-10] Benchmark varsayılanları ve davranışı (ajan kararı)
+- Varsayılan 200 çift (eski 50: başarı oranında yaklaşık ±7 puan gürültü) ve tek işçi (paralel koşu
+  süre sütununu bozar; `--n-workers` duruyor).
+- Eğitim verisi yokken sessizce rastgele çifte düşme kalktı: o set "yok" diye raporlanır.
+- Eğitim setinde "3 adımdan kısa yolları tercih et" kuralı kalktı; optimum artık BFS satırında.
+- Aramadaki istisna artık başarısızlık sayılmaz, koşuyu durdurur (hata, ölçüm diye görünmesin).
+- Çift dosyası seed/n ya da graf ile uyuşmazsa hata; üzerine yazılmaz.
+- `results/` `.gitignore`'dan çıktı (plan: sonuçlar depoya girer). Sentetik sonuç oraya yazılmaz.
+- `--navigator advanced` korundu; o satırda "genişletilen" yerine ziyaret edilen düğüm yazılır.
+
+## [2026-12-10] Kullanılmayan iki modül silindi (ajan kararı)
+`core/fast_hybrid_scorer.py` ve `core/wikipedia_fallback.py` hiçbir yerden import edilmiyordu
+(grep). İkincisi canlı Wikipedia API'sine istek atıyordu. Geri almak: 175d871'i revert et.

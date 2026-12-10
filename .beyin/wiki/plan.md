@@ -35,16 +35,19 @@ Hedef (commit mesajından): rastgele sayfa çiftlerinde yol bulma oranını %100
 - `.cursor/worktrees.json` depoda.
 - Son commit'te anlatılan KG çalışması depoda yok.
 
-## İlerleme (2026-12-09, dal `claude/test-zemini`)
-- Aşama 0: bitti (pytest, README, requirements, CI dosyası; CI henüz GitHub'da koşmadı).
-- Aşama 2: kod bitti (toplu skorlama, tek gövde, in-link 1/2 adım). Kabul ölçütü (Aşama 1 tablosu)
-  gerçek veri bekliyor; yalnız sentetik grafta gösterildi.
+## İlerleme (2026-12-10)
+- Aşama 0: bitti (pytest, README, requirements, CI yeşil).
+- Aşama 1: KOD bitti, ÖLÇÜM yok. `python scripts/benchmark_navigator.py` sabit çift setinde BFS,
+  kosinüs-greedy, hub-greedy, MLP beam tablosunu `results/` altına yazar (ortak kod `core/benchmark.py`).
+  Gerçek veriyle hiç koşmadı; depoda sonuç yok.
+- Aşama 2: kod bitti (toplu skorlama, tek gövde, in-link 1/2 adım). Kabul ölçütü Aşama 1 tablosunu
+  bekliyor (`--inlinks 2` ile aynı tabloda ölçülür).
 - Aşama 3: çift düzeyinde ayrım ve örnekleme karışımı bitti. Sıralama kaybı ve "başlangıç" girdisi
   AÇIK: gerçek veriyle ölçülmeden değiştirilmeyecek (kararlar.md).
 - Aşama 4: kapandı (KG çalışması ve AWS verisi yok; kararlar.md).
-- Aşama 5: `scripts/find_path.py` var; `python -m wikipediaml` paketi ve web arayüzü yok.
-- Aşama 1: başlanmadı (veri gerekir). Sentetik karşılaştırma: `scripts/benchmark_synthetic.py`.
-- Plan dışı bulgular: wiki/tuzaklar.md (BFS etiket hatası düzeltildi; hub bileşeni in_degrees.npy ile düzeltildi, etkisi ölçülmedi).
+- Aşama 5: `python -m wikipediaml path "A" "B"` var (`scripts/find_path.py` sarmalayıcısı). Web arayüzü yok.
+- Plan dışı: BFS etiket hatası, hub/in_degrees.npy, pagelinks/linktarget ayrıştırıcısı (wiki/tuzaklar.md);
+  kullanılmayan iki core modülü silindi.
 
 ## Plan
 

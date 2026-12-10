@@ -28,3 +28,8 @@ linktarget üzerinden çözer; fork zorlaması kalktı. 114 pytest. Veri adımı
 ## [2026-12-10] birleştirme | claude/pagelinks-semasi doğrulandı, main'e alındı, push edildi; CI yeşil.
 
 ## [2026-12-10] düzeltme | Eğitim verisi üretimi: aralığa uyan çift bulunamazsa (deneme/örnek oranı 1000'i aşınca) sonsuz döngü yerine hata. 115 pytest.
+
+## [2026-12-10] geliştirme | benchmark altyapısı, `python -m wikipediaml`, ölü modüller
+Dal `claude/benchmark-altyapisi` (175d871, 3b4c8f8, c315917). Ortak `core/benchmark.py`, tek komutluk
+`benchmark_navigator.py` (tablo `results/` altına), CLI sarmalayıcı, iki kullanılmayan modül silindi.
+126 pytest. Veri adımı çalıştırılmadı; gerçek veriyle ölçüm yok.

@@ -1,47 +1,56 @@
 # Durum
-Tarih: 2026-12-10 · Dal: main · Son commit: örnekleme deneme sınırı (+ bu kayıt) · Yazan: Claude
+Tarih: 2026-12-10 · Dal: claude/benchmark-altyapisi (main 9f6e067 üzerinde) · Son kod commit'i: c315917 · Yazan: Claude
 
 ## Şu an
-`claude/pagelinks-semasi` dalı (main 5707bd1 üzerinde, 2 kod commit'i) üst ajanca okunup doğrulandı, `main`'e alındı, push edildi, CI yeşil:
-ayrıştırıcının pagelinks/linktarget düzeltmesi ve Windows'ta çalışan işçi havuzu. `pytest`: 115 geçti
-(Windows, Python 3.11). Hiçbir veri adımı
-koşmadı, yerelde gerçek veri/model yok: aşağıdaki her şey yalnız sentetik fixture'la doğrulandı.
+Kod hazır, gerçek veriyle hiçbir şey koşmadı. Yerelde veri/model yok; her şey yalnız sentetik
+grafla doğrulandı. `pytest`: 126 geçti (Windows, Python 3.11). Hiçbir sonuç sayısı yok.
+Dal `claude/benchmark-altyapisi` (3 kod commit'i) main'e alınmadı, push edilmedi.
 
-## Yapılan
-- Ayrıştırıcı sütun adlarını dökümün `CREATE TABLE` bölümünden okur (`dump_columns`,
-  `iter_dump_rows`); page, linktarget, pagelinks aynı satır okuyucudan geçer. Okunamayan satır hata.
-- Yeni şemada (`pl_target_id`) hedef `linktarget` üzerinden çözülür; eski şema (`pl_namespace` +
-  `pl_title`) okunur; tanınmayan düzen ve eksik linktarget dökümü açık hata (`pagelinks_schema`).
-- İndirme adlarına `<wiki>-latest-linktarget.sql.gz` eklendi (aws denetimi, README dahil).
-- `generate_training_data.py` ve `benchmark_navigator.py`: fork varsa fork, yoksa spawn; işçiler
-  grafı havuz initializer'ından alır. `generate_training_samples(n_workers=...)`.
-- `test_parse_script_uses_same_names` artık `parse.main` çağırmıyor; hiçbir test veri adımı betiğinin
-  (download/parse/build/generate) `main`'ini çağırmaz. `find_path` ve `benchmark_synthetic` testleri kendi `main`'lerini çağırır.
-- Testler: `tests/test_parse_dumps.py` (elle yazılmış .sql.gz), `tests/test_training_sampling.py`.
+## Ajan kararıyla yapılan, main'de
+Sen yokken sormadan yapıldı. Geri almak için ilgili commit'i `git revert` etmek yeter.
+- Küçük wiki seçeneği: download/parse `--wiki simplewiki`, aws `WIKI=simplewiki` (c78ac70).
+- Kenar tabanı parametre oldu: `generate_training_data --min-edges`, varsayılan 1000 (c78ac70).
+- Hub skoru: `build_adjacency_map` `in_degrees.npy` yazar, skorlayıcı okur. Eskiden hub hep 0'dı;
+  bu, gerçek veride skorları değiştirir (180631b).
+- Ayrıştırıcı: sütun sırası dökümden okunur, pagelinks hedefi `linktarget` ile çözülür; üçüncü
+  döküm (linktarget) gerekir (1247f11).
+- İşçi havuzu fork yoksa spawn kullanır, Windows'ta çalışır (11aae6a).
+- Örnekleme: 10.000 denemede aralığa uyan tek çift çıkmazsa sonsuz döngü yerine hata (f5ad7d0, 9f6e067).
 
-## Sıradaki
-1. Dalı gözden geçir, birleştir, push et, CI'ı gör.
-2. Kullanıcı açıkça isteyince simplewiki ile uçtan uca koşu (temiz `data/` ve `models/checkpoints/`):
-   download --wiki simplewiki, parse --wiki simplewiki, build_adjacency_map, build_embedding_index,
-   generate_training_data --num-samples 2000, train_mlp_scorer, validate_mlp_scorer, benchmark_navigator.
+## Ajan kararıyla yapılan, bu dalda (main'e alınmayı bekliyor)
+- Benchmark altyapısı (c315917): `python scripts/benchmark_navigator.py` sabit çift setinde BFS,
+  kosinüs-greedy, hub-greedy, MLP beam tablosunu `results/benchmark_<tarih>_<saat>.md`'ye yazar.
+  Çift seti `results/pairs_seed0_n200.json`'a yazılır, sonraki koşular onu okur. `results/`
+  `.gitignore`'dan çıktı. Varsayılanlar değişti: 200 çift (eski 50), tek işçi (eski 2).
+- `python -m wikipediaml path "A" "B"` (3b4c8f8): `scripts/find_path.py`'ye devreder.
+- `core/fast_hybrid_scorer.py`, `core/wikipedia_fallback.py` silindi (175d871); `requests` kaldı
+  (indirme betiği kullanıyor).
 
-## Gerçek veri bekleyen işler (hiçbiri yapılmadı)
-- Ayrıştırıcının gerçek dökümle ilk koşusu: sütun adları, değer biçimleri (ör. `_binary` öneki
-  çıkarsa okuyucu açık hata verir), hız ve bellek (enwiki'de lt_id eşlemesi ve `links` sözlüğü).
-- Ayrıştırılan grafın akıl sağlığı denetimi: bilinen birkaç sayfanın bağlantıları Wikipedia ile uyuşuyor mu.
-- Hub ölçümü: hub açık, eski davranış (`in_degrees.npy`'yi kaldır) ve gamma=0 (eski davranışla aynı
-  DEĞİL) aynı benchmark'ta. gamma (0.1) ve "MLP > 5 ise 2 katı" kuralı hub hep 0 iken ayarlanmıştı.
-- In-link kazancı ve bellek maliyeti; örnekleme karışımı; sıralama kaybı (wiki/plan.md Aşama 1 ve 3).
-- Windows'ta spawn ile gerçek grafın işçilere kopyalanma maliyeti (işçi başına bir kopya).
+## Seni bekleyen
+1. Gerçek veriyle koşu onayı. Ajan veri adımı çalıştırmaz. simplewiki sırası (temiz `data/` ve
+   `models/checkpoints/` ile): `download_wikipedia_dumps.py --wiki simplewiki`,
+   `parse_wikipedia_dumps.py --wiki simplewiki`, `build_adjacency_map.py`, `build_embedding_index.py`,
+   `generate_training_data.py --num-samples 2000`, `train_mlp_scorer.py`, `validate_mlp_scorer.py`,
+   `benchmark_navigator.py`.
+2. Ölçüm (plan Aşama 1): tablo çıkınca `results/` altındaki md ve çift dosyası commit edilir.
+3. Hub gamma ölçümü, aynı çift dosyasıyla üç koşu: varsayılan, `--gamma 0`, ve `in_degrees.npy`
+   kaldırılmış (eski davranış). gamma=0.1 hub hep 0 iken ayarlanmıştı.
+4. Eski ayrıştırıcıyla üretilmiş her çıktı (varsa, AWS dahil) geçersiz; yeniden üretilmeli.
+5. Ayrıştırıcı gerçek dökümle hiç denenmedi; ilk koşuda biçim hatası çıkarsa açık hata verir.
 
 ## Açık konular
-- Eski ayrıştırıcıyla üretilmiş her çıktı (varsa) geçersiz: graf yanlış kurulmuş olabilir, başlığında
-  `'` olan sayfalar bozuktu. Yeniden üretilmeli.
-- Yönlendirme (redirect) sayfaları grafta ayrı düğüm; hedefine çözülmüyor (eski davranış, dokunulmadı).
-- `data/` çıktıları wiki'ye göre ayrılmıyor, adımlar var olan çıktıyı atlıyor.
+- Yönlendirme (redirect) sayfaları grafta ayrı düğüm; hedefine çözülmüyor.
+- `data/` çıktıları wiki'ye göre ayrılmıyor, adımlar var olan çıktıyı atlıyor. Çift dosyası da
+  grafa bağlı: graf değişince betik hata verir, yeni `--pairs-file` gerekir.
 - Diğer 1000 tabanları duruyor (parse, build, check_graph_connectivity, aws); simplewiki aşar.
 - Beam içinde aynı sayfa birden çok kez yer alabiliyor (eski davranış korundu).
-- `core/fast_hybrid_scorer.py`, `core/wikipedia_fallback.py` kullanılmıyor; silinsin mi?
+- BFS optimumu grafın devriğini bellekte kurar; enwiki'de bellek ve Windows'ta spawn maliyeti ölçülmedi.
+- Aşama 3'te açık kalanlar (sıralama kaybı, "başlangıç" girdisi) ölçüm bekliyor.
+
+## Test ortamı kurulumu
+`uv venv <yol> --python 3.11`; `uv pip install --python <py> torch --index-url https://download.pytorch.org/whl/cpu`;
+`uv pip install --python <py> -c requirements.txt numpy scipy tqdm`; `uv pip install --python <py> -r requirements-dev.txt`;
+sonra `<py> -m pytest -q`. Alt süreç başlatan testlerde `stdin=subprocess.DEVNULL` verilir.
 
 ## Denendi, olmadı
 - (Commit geçmişinden) KG üzerinden veri seti üretip ilerlemek rastgele çiftlerde beklentiyi

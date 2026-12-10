@@ -12,6 +12,8 @@
   Son düğüm izole, ondan önceki iki düğümün giren kenarı yok (ulaşılamazlık testleri için).
   Sayfa kimlikleri bilerek indekslerden farklı (1000 + 7·idx).
 - `tests/conftest.py`: `graph`, `mlp` (eğitilmemiş, son bias 3.0), `scorer`, `make_navigator`.
+- `artifacts` fixture'ı: sentetik grafı projedeki dosya biçimleriyle tmp_path'e yazar (find_path, CLI,
+  benchmark_navigator testleri). Havuz deneyen test betiği `scripts.<ad>` adıyla import eder (pickle).
 - Dosyadan yüklemeden kurma: `HybridScorer(model_path=None, ..., model=mlp)`.
 - Checkpoint mimarisi (embedding boyutu, gizli katmanlar) artık state dict'ten okunur; küçük
   modeller de yüklenir.
