@@ -127,3 +127,11 @@ def test_generate_samples_in_worker_processes(graph, monkeypatch, method):
     for row in samples:
         ref = bfs_distances(graph.adjacency_matrix, row["start_idx"])[row["target_idx"]]
         assert row["distance"] == ref and 1 <= ref <= 10
+
+
+def test_generate_samples_stops_when_no_pair_is_in_range(graph):
+    """Aralığa uyan çift yoksa döngü sonsuza gitmez, açık hata verir."""
+    gen = _generator(graph)
+    with pytest.raises(RuntimeError, match="usable pairs"):
+        gen.generate_training_samples(n_samples=5, max_depth=10, min_distance=50,
+                                      max_distance=60, n_workers=1)

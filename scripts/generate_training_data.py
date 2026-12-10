@@ -421,6 +421,14 @@ class TrainingDataGenerator:
                     if output_file and new_samples_count > 0:
                          self._append_checkpoint(samples[-new_samples_count:], output_file)
 
+                    # Failing workers (-2) or a graph with almost no pair in range would loop forever
+                    if total_attempts >= 1000 * max(1, len(samples)):
+                        raise RuntimeError(
+                            f"Only {len(samples)} usable pairs in {total_attempts:,} attempts "
+                            f"(distance {min_distance}-{max_distance}, max depth {max_depth}); "
+                            f"check the graph and the distance range"
+                        )
+
         
         elapsed = time.time() - start_time
         success_rate = (len(samples) / total_attempts * 100) if total_attempts > 0 else 0
