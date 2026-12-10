@@ -16,13 +16,16 @@ graf kendiliğinden güncellenmez. Düzeltme gerçek veride skorları değiştir
 Ders: fixture üreticinin yazmadığı alanı içeriyordu; gidiş-dönüş testi gerçek üreticiyi kullanmalı
 (`tests/test_hub_roundtrip.py`).
 
-## Pagelinks şeması (DOĞRULANMADI, veri indirmeden önce bak)
-`parse_wikipedia_dumps.py` pagelinks satırını `(kaynak id, hedef ad alanı, hedef başlık ya da sayfa id)`
-sayar. Wikimedia 2024'te `pl_namespace`/`pl_title` sütunlarını kaldırdı; güncel dökümde satır büyük
-olasılıkla `(pl_from, pl_from_namespace, pl_target_id)` ve `pl_target_id` sayfa kimliği değil,
-`linktarget` tablosundaki `lt_id`. Öyleyse "direct page ID" dalı hata vermeden YANLIŞ graf kurar.
-Kontrol: pagelinks dökümünün başındaki `CREATE TABLE` sütunları. Düzeltme üçüncü bir döküm
-(`<wiki>-latest-linktarget.sql.gz`) ve ayrıştırıcıda lt_id -> (ad alanı, başlık) -> sayfa id eşlemesi ister.
+## Pagelinks şeması ve döküm ayrıştırma (düzeltildi, gerçek dökümle denenmedi)
+MediaWiki 1.43+ dökümlerinde pagelinks `pl_from`, `pl_target_id`, `pl_from_namespace` tutar;
+`pl_target_id` sayfa kimliği değil `linktarget.lt_id`. Eski ayrıştırıcı üçüncü alanı sayfa kimliği
+sayıp hata vermeden yanlış graf kuruyordu; ayrıca başlığı `\'` ilk kaçışta, INSERT'i başlıktaki `);`
+yerinde kesiyordu. Şimdi sütun sırası `CREATE TABLE`'dan okunur, hedef `linktarget` üzerinden (yalnız
+ad alanı 0 ve var olan sayfa) çözülür, okunamayan satır hata verir. Üç döküm gerekir: page,
+pagelinks, linktarget (aynı wiki, aynı tarih). Doğrulama yalnız `tests/test_parse_dumps.py` içindeki
+elle yazılmış fixture'larla; gerçek dökümde çıkabilecek tanınmayan değer biçimi (ör. `_binary '...'`)
+sessiz geçmez, "cannot read" hatası verir. Okuyucu hızı sentetik satırda ~1 milyon satır/sn.
+Yönlendirme sayfaları hedefe çözülmez, ayrı düğüm kalır.
 
 ## Beam içinde yinelenen sayfa
 Aynı sayfa farklı beam düğümlerinin komşusuysa beam'e birden çok kez girebilir (`visited` yalnız
@@ -34,7 +37,8 @@ kullanır ama sonuçları değiştirir.
 - `data/cleaned`, `data/graph`, `data/embeddings`, `data/training`, `models/checkpoints` wiki'ye göre
   ayrılmaz ve her adım var olan çıktıyı atlar: wiki değiştirirken temiz dizinle başla.
 - `load_data` tabanı `--min-edges` ile iner; parse ve build'deki 1000 tabanları sabit.
-- `generate_training_data.py` `multiprocessing` için `fork` zorlar: yerel Windows'ta çalışmaz.
+- İşçi havuzu fork varsa fork, yoksa spawn kullanır; spawn'da graf her işçiye bir kez kopyalanır
+  (küçük wiki için sorun değil, enwiki + Windows için bellek ağır).
 
 ## In-link belleği
 `use_inlinks=True` ilk aramada `adjacency_matrix.tocsc()` kurar; tam grafta belleği kabaca ikiye katlar.

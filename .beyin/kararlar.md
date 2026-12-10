@@ -45,3 +45,22 @@ kapalı kalır ve uyarı verilir (eski graflar yeniden kurulmalı). Sentetik gra
 Neden: Taban, ayrıştırıcının biçimi tanıyamayıp neredeyse boş graf ürettiği durumu yakalıyor; gerçek
 bir wiki milyonlarca kenar içerir. Silmek bu korumayı kaldırırdı.
 Kapsam: `TrainingDataGenerator.load_data(min_edges)`, `--min-edges`. parse/build/aws tabanlarına dokunulmadı.
+
+## [2026-12-10] Pagelinks şeması: başlık sütunları varsa onlar, yoksa pl_target_id + linktarget
+Neden: MediaWiki 1.43+ `pl_namespace`/`pl_title` sütunlarını kaldırdı (hedef `linktarget.lt_id`).
+Geçiş dönemi dökümlerinde iki biçim birlikte bulunabilir ve `pl_target_id` dolmamış olabilir; başlık
+sütunları varken onlar güvenli seçimdir. Sütun sırası varsayılmaz, dökümün `CREATE TABLE` bölümünden
+okunur. Tanınmayan düzen ve okunamayan satır hatadır: sessizce yanlış graf, hatadan kötüdür.
+Kapsam: `parse_wikipedia_dumps.pagelinks_schema`, `iter_dump_rows`. 2026-12-09 tarihli "pagelinks
+şeması şüphesi" (tuzaklar.md) bu kararla kapandı.
+
+## [2026-12-10] İşçi havuzu: fork varsa fork, yoksa spawn + initializer
+Neden: Windows'ta fork yok. Tek süreç yolu ayrı bir kod dalı gerektirirdi; initializer iki platformda
+aynı yolu kullanır ve fork'ta graf yine kopyalanmaz. Bedel: spawn'da graf her işçiye bir kez kopyalanır.
+Kapsam: `generate_training_data._mp_context/_init_worker`, `benchmark_navigator.py`.
+
+## [2026-12-10] Yetki notu (üst ajanın yorumu)
+Kullanıcı 2026-12-10'da "her şeye yetkin var, inisiyatif al" dedi. Üst ajanın yorumu: bu
+commit/merge/push ve geri alınabilir tasarım kararlarını kapsar. Kullanıcının "ben açıkça istemeden
+çalıştırma" dediği veri adımları (download/parse/build/generate betikleri, `aws/*.sh`, canlı
+Wikipedia API) genel yetkiyle açılmış sayılmaz; hâlâ kapalı.

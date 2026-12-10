@@ -20,3 +20,7 @@ Dal `claude/kucuk-veri-hub`. `--wiki` (download/parse/aws), `load_data(min_edges
 ile hub bileşeni. 96 pytest. Veri adımı çalıştırılmadı. Pagelinks şeması şüphesi tuzaklar.md'ye yazıldı.
 
 ## [2026-12-09] birleştirme | claude/kucuk-veri-hub doğrulandı, main'e alındı, push edildi; CI yeşil.
+
+## [2026-12-10] geliştirme | pagelinks/linktarget ayrıştırıcısı, Windows'ta işçi havuzu
+Dal `claude/pagelinks-semasi` (1247f11, 11aae6a). Ayrıştırıcı sütun sırasını dökümden okur, hedefi
+linktarget üzerinden çözer; fork zorlaması kalktı. 114 pytest. Veri adımı çalıştırılmadı.

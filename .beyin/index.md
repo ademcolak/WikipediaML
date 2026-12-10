@@ -7,4 +7,4 @@
 - [log.md](log.md): kronolojik kayıt
 - [wiki/plan.md](wiki/plan.md): inceleme bulguları ve aşamalı ilerleme planı
 - [wiki/test.md](wiki/test.md): testler nasıl koşulur, sentetik graf fixture'ı, bozulmaması gereken sözleşmeler
-- [wiki/tuzaklar.md](wiki/tuzaklar.md): BFS etiket hatası, hub/in_degrees.npy, pagelinks şeması şüphesi, küçük grafla hat, ortam tuzakları
+- [wiki/tuzaklar.md](wiki/tuzaklar.md): BFS etiket hatası, hub/in_degrees.npy, pagelinks/linktarget ayrıştırma, küçük grafla hat, ortam tuzakları
